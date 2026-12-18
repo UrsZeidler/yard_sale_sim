@@ -33,8 +33,17 @@
 
         .graph-wrapper {
             background: var(--card-bg); border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-            flex: 0 0 auto; min-height: 350px; display: flex; flex-direction: column; position: relative;
+            flex: none; display: flex; flex-direction: column; position: relative; overflow: hidden;
         }
+        .splitter {
+            height: 10px; cursor: row-resize; background: var(--border-color); border-radius: 5px;
+            flex-shrink: 0; margin: 2px 0; position: relative;
+        }
+        .splitter::after {
+            content: '⠿'; position: absolute; inset: 0; display: flex; align-items: center;
+            justify-content: center; color: #94a3b8; font-size: 10px;
+        }
+        .splitter:hover, .splitter.dragging { background: #94a3b8; }
         #network-graph { width: 100%; flex-grow: 1; min-height: 250px; border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; }
         .graph-header { padding: 10px 20px; background: #f1f5f9; border-top-left-radius: 8px; border-top-right-radius: 8px; font-weight: bold; display: flex; justify-content: space-between; }
         
@@ -160,18 +169,22 @@
     <div class="main-workspace" v-if="transactions.length > 0">
         
         <!-- Graph -->
-        <div class="graph-wrapper">
+        <div class="graph-wrapper" :style="{ height: graphHeight + 'px' }">
             <div class="graph-header">
-                <span>Network Graph (Node Size = Final Balance)</span>
-                <span style="font-size:0.8rem; font-weight:normal; color:#64748b">Drag nodes to rearrange</span>
+                <span>Network Graph (Farbe = Guthaben)</span>
+                <span style="font-size:0.8rem; font-weight:normal; color:#64748b">Drag nodes to rearrange · Splitter unten ziehen = Graph/Liste größer</span>
             </div>
             <div id="network-graph"></div>
-            
-            <div class="legend" style="position:absolute; bottom:10px; right:20px;">
-                 <div><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#6366f1;margin-right:5px;"></span>Sender Node</div>
-                 <div style="margin-top:4px;"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#ec4899;margin-right:5px;"></span>Receiver Node</div>
+
+            <div class="legend" style="position:absolute; bottom:10px; right:20px; font-size:0.8rem;">
+                 <div style="display:flex; align-items:center; gap:6px;">
+                     <span style="width:60px; height:10px; border-radius:3px; background: linear-gradient(to right, #dc2626, #facc15, #059669);"></span>
+                     <span>wenig Guthaben → viel Guthaben</span>
+                 </div>
             </div>
         </div>
+
+        <div class="splitter" :class="{ dragging: isResizing }" @mousedown="startResize" title="Ziehen, um Graph und Liste zu skalieren"></div>
 
         <!-- History Log -->
         <div class="history-wrapper">
@@ -243,7 +256,29 @@ createApp({
         const isPlaying = ref(false);
         const showPasteInput = ref(false);
         const pasteData = ref('');
+        const graphHeight = ref(420);
+        const isResizing = ref(false);
         let replayInterval = null;
+
+        const startResize = (e) => {
+            e.preventDefault();
+            isResizing.value = true;
+            const onMove = (ev) => {
+                const workspace = document.querySelector('.main-workspace');
+                if (!workspace) return;
+                const rect = workspace.getBoundingClientRect();
+                const y = ev.clientY - rect.top;
+                graphHeight.value = Math.max(200, Math.min(y, rect.height - 160));
+                nextTick(() => drawGraph(transactions.value));
+            };
+            const onUp = () => {
+                isResizing.value = false;
+                document.removeEventListener('mousemove', onMove);
+                document.removeEventListener('mouseup', onUp);
+            };
+            document.addEventListener('mousemove', onMove);
+            document.addEventListener('mouseup', onUp);
+        };
 
         // Derived State
         const uniqueUsers = computed(() => {
@@ -592,15 +627,18 @@ createApp({
                 .attr("height", "100%")
                 .attr("viewBox", [0, 0, width, height]);
 
-            const colorScale = d3.scaleOrdinal()
-                .domain(nodes.map(n => n.id))
-                .range(d3.schemeTableau10);
+            // Farbe kodiert das Guthaben (rot = wenig, grün = viel), Knotengröße fix => alle Nodes sichtbar
+            const balances = nodes.map(n => n.value);
+            const minBal = Math.min(...balances);
+            const maxBal = Math.max(...balances);
+            const colorBalance = d3.scaleSequential(d3.interpolateRdYlGn)
+                .domain([minBal, maxBal > minBal ? maxBal : minBal + 1]);
 
             const simulation = d3.forceSimulation(nodes)
                 .force("link", d3.forceLink(links).id(d => d.id).distance(150))
                 .force("charge", d3.forceManyBody().strength(-800)) 
                 .force("center", d3.forceCenter(width / 2, height / 2))
-                .force("collide", d3.forceCollide(d => Math.sqrt(Math.max(0,d.value)) + 25)); 
+                .force("collide", d3.forceCollide(24));
 
             const linkGroup = svg.append("g").selectAll("line")
                 .data(links)
@@ -612,8 +650,8 @@ createApp({
             const node = svg.append("g").selectAll("circle")
                 .data(nodes)
                 .join("circle")
-                    .attr("r", d => Math.sqrt(Math.max(0,d.value)) + 15) 
-                    .attr("fill", d => colorScale(d.id))
+                    .attr("r", 18)
+                    .attr("fill", d => colorBalance(d.value))
                     .attr("stroke", "#fff")
                     .attr("stroke-width", 2)
                     .call(drag(simulation));
@@ -621,12 +659,12 @@ createApp({
             const text = svg.append("g").selectAll("text")
                 .data(nodes)
                 .join("text")
-                    .text(d => d.id)
+                    .text(d => `${d.id} (${Math.round(d.value)})`)
                     .attr("dx", 0)
-                    .attr("dy", (d) => Math.sqrt(Math.max(0,d.value)) + 35) 
+                    .attr("dy", 34)
                     .attr("text-anchor", "middle")
                     .attr("fill", "#1e293b")
-                    .attr("font-size", "14px")
+                    .attr("font-size", "13px")
                     .attr("font-weight", "bold")
                     .call(drag(simulation));
 
@@ -684,6 +722,9 @@ createApp({
             replayDelay,
             showPasteInput,
             pasteData,
+            graphHeight,
+            isResizing,
+            startResize,
             processPasteData,
             toggleReplay,
             resetData,
