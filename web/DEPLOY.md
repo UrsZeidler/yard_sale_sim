@@ -60,5 +60,6 @@ Zertifikat erzeugen/erneuern mit: `certbot --nginx -d yard-sale.example.com`
   Copy-Paste nötig (erfordert HTTPS).
 - Fallback ohne Kamera: CSV-Text aus der Textarea kopieren und in das Textfeld
   einfügen.
-- Der Export-QR des kompletten Verlaufs kann bei vielen Transaktionen die
-  QR-Kapazität (~2.900 Zeichen) überschreiten – hier die CSV-Textarea nutzen.
+- Der Export des kompletten Verlaufs erzeugt bei vielen Transaktionen mehrere
+  QR-Codes (`YSMCHUNK i/n`, je ~2.000 Zeichen); der Visualizer setzt sie beim
+  Scannen/Pasten automatisch wieder zusammen. Fallback bleibt die CSV-Textarea.

@@ -285,7 +285,36 @@ createApp({
 
         // --- Core Logic: CSV Parser & Deduplicator ---
 
+        // Setzt gepinnte Multi-QR-Chunks (YSMCHUNK i/n ...) wieder zu einem CSV zusammen
+        function reassembleChunks(text) {
+            const lines = text.split('\n');
+            const chunks = new Map();
+            let currentIdx = -1;
+            let total = 0;
+            lines.forEach(line => {
+                const m = line.match(/^YSMCHUNK (\d+)\/(\d+) /);
+                if (m) {
+                    currentIdx = parseInt(m[1]) - 1;
+                    total = Math.max(total, parseInt(m[2]));
+                    chunks.set(currentIdx, line.substring(m[0].length));
+                } else if (currentIdx >= 0) {
+                    chunks.set(currentIdx, chunks.get(currentIdx) + '\n' + line);
+                } else {
+                    // normaler CSV-Text ohne Chunk-Marker: unverändert lassen
+                    if (!chunks.has(-2)) chunks.set(-2, '');
+                    chunks.set(-2, chunks.get(-2) + line + '\n');
+                }
+            });
+            if (total > 0) {
+                let out = '';
+                for (let i = 0; i < total; i++) out += (chunks.get(i) || '');
+                return out;
+            }
+            return chunks.get(-2) || text;
+        }
+
         function parseCSVText(content) {
+            content = reassembleChunks(content);
             if (!content || content.trim().length === 0) return [];
 
             const lines = content.split('\n').filter(line => line.trim() !== '');

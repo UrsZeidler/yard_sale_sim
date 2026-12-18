@@ -25,5 +25,7 @@ Visualisierung der Transaktionshistorien (Vue 3 + D3, statisch im Browser):
 - Merged und dedupliziert die Logs (A→B und B→A mit gleichem Betrag = eine Transaktion)
 - Zeigt Kennzahlen (Unique Users, Gesamtvolumen, System-Saldo), einen Netzwerk-Graphen
   (Knotengröße = Guthaben) und das chronologische Log mit Replay-Funktion
+- Nimmt auch gepinnte Multi-QR-Exporte entgegen (`YSMCHUNK i/n`-Marker werden automatisch
+  zu einem CSV zusammengesetzt) – siehe Export in `ysm.html`
 - Beispieldaten liegen in `examples/` (aus `ysm-simulation.js --csv` generiert)
 
