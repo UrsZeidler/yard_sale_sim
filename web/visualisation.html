@@ -583,49 +583,103 @@ createApp({
 
         // --- D3 Visualization ---
 
+        // Persistenter Graph: Simulation und SVG bleiben erhalten, pro Update werden nur Daten gejoint.
+        // Dadurch springen die Knoten beim Replay nicht mehr.
+        let graph = null; // { svg, linkSel, nodeSel, textSel, simulation, nodeById, width, height }
+
+        const makeDrag = (simulation) => d3.drag()
+            .on("start", (event, d) => {
+                if (!event.active) simulation.alphaTarget(0.3).restart();
+                d.fx = d.x;
+                d.fy = d.y;
+            })
+            .on("drag", (event, d) => {
+                d.fx = event.x;
+                d.fy = event.y;
+            })
+            .on("end", (event, d) => {
+                if (!event.active) simulation.alphaTarget(0);
+                d.fx = null;
+                d.fy = null;
+            });
+
+        const ticked = () => {
+            if (!graph) return;
+            graph.linkSel
+                .attr("x1", d => d.source.x)
+                .attr("y1", d => d.source.y)
+                .attr("x2", d => d.target.x)
+                .attr("y2", d => d.target.y);
+            graph.nodeSel.attr("cx", d => d.x).attr("cy", d => d.y);
+            graph.textSel.attr("x", d => d.x).attr("y", d => d.y);
+        };
+
         const drawGraph = (history) => {
             const container = document.getElementById('network-graph');
             if (!container) return;
 
-            container.innerHTML = ''; 
-            
             if (history.length === 0) {
+                graph = null;
                 container.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#94a3b8;flex-direction:column;">Waiting for data...</div>';
                 return;
             }
 
-            // Build State from History
-            const nodesMap = new Map();
-            const links = [];
-            
-            history.forEach(tx => {
-                if (!nodesMap.has(tx.userId)) nodesMap.set(tx.userId, { id: tx.userId, group: 1, value: 0 });
-                if (!nodesMap.has(tx.otherUserId)) nodesMap.set(tx.otherUserId, { id: tx.otherUserId, group: 2, value: 0 });
-
-                links.push({ source: tx.userId, target: tx.otherUserId, value: Math.abs(tx.amount), amount: tx.amount });
-
-                const nodeA = nodesMap.get(tx.userId);
-                const nodeB = nodesMap.get(tx.otherUserId);
-                
-                // Update final balance
-                nodeA.value = tx.ownBalance;
-                nodeB.value = tx.otherBalance;
-            });
-
-            const nodes = Array.from(nodesMap.values());
             const rect = container.getBoundingClientRect();
             const width = rect.width || 600;
             const height = rect.height || 400;
+            if (width === 0 || height === 0) return;
 
-            if (width === 0 || height === 0) return; 
+            if (!graph) {
+                container.innerHTML = '';
+                const svg = d3.select(container)
+                    .append("svg")
+                    .attr("width", "100%")
+                    .attr("height", "100%")
+                    .attr("viewBox", [0, 0, width, height]);
+                graph = {
+                    svg: svg,
+                    linkSel: svg.append("g").selectAll("line"),
+                    nodeSel: svg.append("g").selectAll("circle"),
+                    textSel: svg.append("g").selectAll("text"),
+                    simulation: null,
+                    nodeById: new Map(),
+                    width: width,
+                    height: height
+                };
+                graph.simulation = d3.forceSimulation()
+                    .force("link", d3.forceLink().id(d => d.id).distance(150))
+                    .force("charge", d3.forceManyBody().strength(-800))
+                    .force("center", d3.forceCenter(width / 2, height / 2))
+                    .force("collide", d3.forceCollide(24))
+                    .on("tick", ticked);
+            } else {
+                graph.width = width;
+                graph.height = height;
+                graph.svg.attr("viewBox", [0, 0, width, height]);
+                graph.simulation.force("center", d3.forceCenter(width / 2, height / 2));
+            }
 
-            d3.select(container).selectAll("*").remove();
-            
-            const svg = d3.select(container)
-                .append("svg")
-                .attr("width", "100%")
-                .attr("height", "100%")
-                .attr("viewBox", [0, 0, width, height]);
+            // State aus History aufbauen; vorhandene Knoten-Objekte behalten ihre Position (kein Springen)
+            const links = [];
+            const ids = new Set();
+            history.forEach(tx => {
+                ids.add(tx.userId);
+                ids.add(tx.otherUserId);
+                links.push({ source: tx.userId, target: tx.otherUserId, value: Math.abs(tx.amount) });
+
+                for (const [id, bal] of [[tx.userId, tx.ownBalance], [tx.otherUserId, tx.otherBalance]]) {
+                    let n = graph.nodeById.get(id);
+                    if (!n) {
+                        n = { id: id, value: 0 };
+                        graph.nodeById.set(id, n);
+                    }
+                    n.value = bal;
+                }
+            });
+            for (const id of [...graph.nodeById.keys()]) {
+                if (!ids.has(id)) graph.nodeById.delete(id);
+            }
+            const nodes = Array.from(graph.nodeById.values());
 
             // Farbe kodiert das Guthaben (rot = wenig, grün = viel), Knotengröße fix => alle Nodes sichtbar
             const balances = nodes.map(n => n.value);
@@ -634,70 +688,42 @@ createApp({
             const colorBalance = d3.scaleSequential(d3.interpolateRdYlGn)
                 .domain([minBal, maxBal > minBal ? maxBal : minBal + 1]);
 
-            const simulation = d3.forceSimulation(nodes)
-                .force("link", d3.forceLink(links).id(d => d.id).distance(150))
-                .force("charge", d3.forceManyBody().strength(-800)) 
-                .force("center", d3.forceCenter(width / 2, height / 2))
-                .force("collide", d3.forceCollide(24));
+            graph.simulation.nodes(nodes);
+            graph.simulation.force("link").links(links);
 
-            const linkGroup = svg.append("g").selectAll("line")
-                .data(links)
+            graph.linkSel = graph.linkSel.data(links, d => `${d.source}->${d.target}:${d.value}`)
                 .join("line")
                     .attr("stroke", "#94a3b8")
                     .attr("stroke-opacity", 0.6)
                     .attr("stroke-width", d => Math.max(1, Math.sqrt(d.value)));
 
-            const node = svg.append("g").selectAll("circle")
-                .data(nodes)
-                .join("circle")
-                    .attr("r", 18)
-                    .attr("fill", d => colorBalance(d.value))
-                    .attr("stroke", "#fff")
-                    .attr("stroke-width", 2)
-                    .call(drag(simulation));
+            graph.nodeSel = graph.nodeSel.data(nodes, d => d.id)
+                .join(
+                    enter => enter.append("circle")
+                        .attr("r", 18)
+                        .attr("stroke", "#fff")
+                        .attr("stroke-width", 2)
+                        .call(makeDrag(graph.simulation)),
+                    update => update,
+                    exit => exit.remove()
+                )
+                .attr("fill", d => colorBalance(d.value));
 
-            const text = svg.append("g").selectAll("text")
-                .data(nodes)
-                .join("text")
-                    .text(d => `${d.id} (${Math.round(d.value)})`)
-                    .attr("dx", 0)
-                    .attr("dy", 34)
-                    .attr("text-anchor", "middle")
-                    .attr("fill", "#1e293b")
-                    .attr("font-size", "13px")
-                    .attr("font-weight", "bold")
-                    .call(drag(simulation));
+            graph.textSel = graph.textSel.data(nodes, d => d.id)
+                .join(
+                    enter => enter.append("text")
+                        .attr("dy", 34)
+                        .attr("text-anchor", "middle")
+                        .attr("fill", "#1e293b")
+                        .attr("font-size", "13px")
+                        .attr("font-weight", "bold")
+                        .call(makeDrag(graph.simulation)),
+                    update => update,
+                    exit => exit.remove()
+                )
+                .text(d => `${d.id} (${Math.round(d.value)})`);
 
-            simulation.on("tick", () => {
-                linkGroup.attr("x1", d => d.source.x)
-                        .attr("y1", d => d.source.y)
-                        .attr("x2", d => d.target.x)
-                        .attr("y2", d => d.target.y);
-
-                node.attr("cx", d => d.x)
-                    .attr("cy", d => d.y);
-
-                text.attr("x", d => d.x)
-                    .attr("y", d => d.y);
-            });
-
-            function drag(simulation) {
-                return d3.drag()
-                    .on("start", (event, d) => {
-                        if (!event.active) simulation.alphaTarget(0.3).restart();
-                        d.fx = d.x;
-                        d.fy = d.y;
-                    })
-                    .on("drag", (event, d) => {
-                        d.fx = event.x;
-                        d.fy = event.y;
-                    })
-                    .on("end", (event, d) => {
-                        if (!event.active) simulation.alphaTarget(0);
-                        d.fx = null;
-                        d.fy = null;
-                    });
-            }
+            graph.simulation.alpha(0.4).restart();
         };
 
         const updateGraphWithState = (history) => {
