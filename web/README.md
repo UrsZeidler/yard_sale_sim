@@ -14,5 +14,16 @@ Transaktions-App für das Smartphone: Zwei Geräte (Spieler) führen eine YSM-Tr
 Node-Skript, das die gleiche Mechanik mit 10 Agenten über 500 Runden simuliert und die Invarianten prüft (Gelderhaltung, keine negativen Salden, konsistente Paritäts-Regel auf beiden Seiten).
 
 ```
-node ysm-simulation.js
+node ysm-simulation.js          # Simulation laufen lassen
+node ysm-simulation.js --csv    # zusätzlich pro Agent eine CSV exportieren (web/examples/)
 ```
+
+## visualisation.html
+
+Visualisierung der Transaktionshistorien (Vue 3 + D3, statisch im Browser):
+- Lädt die CSV-Exporte mehrerer Nutzer (Upload oder Paste, mehrere Blöcke mit `---END_OF_FILE---` getrennt)
+- Merged und dedupliziert die Logs (A→B und B→A mit gleichem Betrag = eine Transaktion)
+- Zeigt Kennzahlen (Unique Users, Gesamtvolumen, System-Saldo), einen Netzwerk-Graphen
+  (Knotengröße = Guthaben) und das chronologische Log mit Replay-Funktion
+- Beispieldaten liegen in `examples/` (aus `ysm-simulation.js --csv` generiert)
+

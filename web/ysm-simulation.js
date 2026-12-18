@@ -52,7 +52,7 @@ function executeTransaction(b, initCsv) {
 
     b.balance = newBalance;
     b.transactionCounter++;
-    b.history.push({ type: 'execute', amount: transferAmount, ownBalance: newBalance, otherBalance: otherNewBalance });
+    b.history.push({ type: 'execute', otherUserId: initCsv.id, amount: transferAmount, ownBalance: newBalance, otherBalance: otherNewBalance, timestamp: new Date().toISOString() });
 
     return confirmCsv;
 }
@@ -78,7 +78,7 @@ function confirmTransaction(a, confirmCsv) {
 
     a.balance = newBalance;
     a.transactionCounter++;
-    a.history.push({ type: 'confirm', amount: transferAmount, ownBalance: newBalance, otherBalance: otherNewBalance });
+    a.history.push({ type: 'confirm', otherUserId: confirmCsv.otherUserId, amount: transferAmount, ownBalance: newBalance, otherBalance: otherNewBalance, timestamp: new Date().toISOString() });
     return { transferAmount: transferAmount, newBalance: newBalance };
 }
 
@@ -139,4 +139,20 @@ console.log('\nEndsalden:');
 const sorted = [...agents].sort((x, y) => y.balance - x.balance);
 for (const a of sorted) {
     console.log(`  ${a.id.slice(0, 8)}… : ${a.balance.toFixed(2)} €  (Counter=${a.transactionCounter}, Transaktionen=${a.history.length})`);
+}
+
+// Optional: Export pro Agent eine CSV im Format des ysm.html-Exports (für web/visualisation.html)
+if (process.argv.includes('--csv')) {
+    const fs = require('fs');
+    const dir = 'web/examples';
+    fs.mkdirSync(dir, { recursive: true });
+    for (const a of agents) {
+        let csv = 'userId,type,otherUserId,amount,ownBalance,otherBalance,timestamp\n';
+        for (const t of a.history) {
+            csv += `"${a.id}",${t.type},"${t.otherUserId}",${t.amount.toFixed(2)},${t.ownBalance.toFixed(2)},${t.otherBalance.toFixed(2)},${t.timestamp}\n`;
+        }
+        const file = `${dir}/agent-${a.id.slice(0, 8)}.csv`;
+        fs.writeFileSync(file, csv);
+        console.log(`CSV exportiert: ${file} (${a.history.length} Transaktionen)`);
+    }
 }
