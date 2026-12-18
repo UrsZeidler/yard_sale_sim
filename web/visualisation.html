@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-User Transaction Visualizer</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <style>
+        :root { --primary: #2563eb; --bg: #f8fafc; --text: #1e293b; --card-bg: #ffffff; --border-color: #e2e8f0; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg); color: var(--text); margin: 0; padding: 20px; height: 100vh; display: flex; flex-direction: column; }
+        header { text-align: center; margin-bottom: 20px; } h1 { margin: 0; } p.subtitle { color: #64748b; margin-top: 5px; }
+        
+        .controls-container {
+            background: var(--card-bg); padding: 20px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            display: flex; gap: 20px; align-items: center; margin-bottom: 20px; flex-wrap: wrap;
+        }
+        .btn { padding: 10px 20px; background-color: var(--primary); color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 1rem; transition: background 0.2s; display: flex; align-items: center; gap: 8px; }
+        .btn:hover { background-color: #1d4ed8; } .btn:disabled { background-color: #cbd5e1; cursor: not-allowed; transform: none; }
+        .btn-secondary { background-color: #64748b; } .btn-danger { background-color: #dc2626; }
+        
+        input[type="file"] { display: none; }
+
+        .main-workspace {
+            flex: 1; display: flex; flex-direction: column; gap: 20px; min-height: 0;
+        }
+
+        .stats-panel {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;
+            background: var(--card-bg); padding: 15px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .stat-card { text-align: center; } .stat-value { font-size: 2rem; font-weight: bold; color: var(--primary); } .stat-label { font-size: 0.9rem; color: #64748b; }
+
+        .graph-wrapper {
+            background: var(--card-bg); border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            flex: 0 0 auto; min-height: 350px; display: flex; flex-direction: column; position: relative;
+        }
+        #network-graph { width: 100%; flex-grow: 1; min-height: 250px; border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; }
+        .graph-header { padding: 10px 20px; background: #f1f5f9; border-top-left-radius: 8px; border-top-right-radius: 8px; font-weight: bold; display: flex; justify-content: space-between; }
+        
+        .history-wrapper {
+            background: var(--card-bg); border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            flex: 1; display: flex; flex-direction: column; overflow: hidden;
+        }
+        .history-header { padding: 15px 20px; background: #f1f5f9; border-bottom: 1px solid var(--border-color); font-weight: bold; flex-shrink: 0; }
+        .log-list-container { flex: 1; overflow-y: auto; padding: 0; background-color: #fff; }
+        
+        .log-item {
+            padding: 12px 20px; border-bottom: 1px solid var(--border-color); font-size: 0.9rem; display: flex; flex-direction: column; gap: 5px; transition: background 0.2s;
+        }
+        .log-item:hover { background-color: #f8fafc; border-left: 4px solid var(--primary); }
+        .log-row-top { display: flex; justify-content: space-between; align-items: center; }
+        .log-meta { color: #64748b; font-size: 0.8rem; } .log-amount { font-weight: bold; font-family: monospace; font-size: 1.1em; }
+        .text-green { color: #059669; } .text-red { color: #dc2626; }
+
+        .paste-section {
+            display: none; flex-direction: column; gap: 10px; width: 100%; border-top: 1px dashed var(--border-color); margin-top: 10px; padding-top: 10px;
+        }
+        .paste-section.active { display: flex; }
+        textarea.paste-area {
+            width: 100%; height: 250px; border: 1px solid var(--border-color); border-radius: 6px; padding: 10px; font-family: monospace; resize: vertical; box-sizing: border-box;
+            background-color: #f9fafb;
+        }
+        .file-separator-hint { font-size: 0.8rem; color: #dc2626; font-weight: bold; margin-top: 5px; }
+
+        .empty-state {
+            text-align: center; color: #64748b; margin-top: 50px; background: var(--card-bg); padding: 40px; border-radius: 8px;
+        }
+        .filter-info {
+            font-size: 0.8rem; color: #16a34a; font-weight: bold; text-align:center; margin-bottom:10px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <header>
+        <h1>Multi-User Transaction Ledger Visualizer</h1>
+        <p class="subtitle">Merge multiple user logs, detect duplicates & visualize history</p>
+    </header>
+
+    <!-- Controls -->
+    <div class="controls-container">
+        <div style="flex: 2; display:flex; flex-direction:column; gap:8px;">
+            <label style="font-weight:bold; font-size:0.9rem;">Add Data Source (Multiple Users)</label>
+            
+            <button class="btn" @click="$refs.fileInput.click()">
+                📂 Upload CSV Files
+            </button>
+            <input type="file" ref="fileInput" multiple accept=".csv" @change="handleFileUpload" />
+
+            <div style="display:flex; align-items:center; gap:10px;">
+                <button class="btn btn-secondary" @click="showPasteInput = !showPasteInput">
+                    📋 Paste Multiple CSV Texts
+                </button>
+            </div>
+
+            <div class="paste-section" :class="{ 'active': showPasteInput }">
+                 <label style="font-size:0.85rem;">Format: userId, type, otherUserId, amount, ownBalance, otherBalance, timestamp</label>
+                 
+                 <!-- New Feature: Multi-paste support -->
+                 <div class="file-separator-hint">Paste each user's CSV log separated by a line containing only '---END_OF_FILE---</div>
+                <textarea 
+                    class="paste-area" 
+                    placeholder="Paste User 1 CSV...&#10;&#10;---END_OF_FILE---&#10;&#10;Paste User 2 CSV..."
+                    v-model="pasteData"
+                    spellcheck="false"></textarea>
+                
+                <div style="display:flex; gap:10px;">
+                    <button class="btn btn-secondary" @click="processPasteData">
+                        ✅ Process & Deduplicate Data
+                    </button>
+                    <span style="align-self:center; font-size:0.8rem; color:#64748b;">Automatically merges and removes duplicate transactions.</span>
+                </div>
+            </div>
+        </div>
+
+        <div style="width: 1px; background-color:var(--border-color); margin:0 10px;"></div>
+
+        <div style="flex: 1; display:flex; flex-direction:column; gap:8px;">
+             <label style="font-weight:bold; font-size:0.9rem;">Controls</label>
+             
+            <div style="display:flex; align-items:center; gap:15px; flex-wrap:wrap;">
+                <button v-if="transactions.length > 0 && !isPlaying" class="btn" @click="replayTransactions">
+                    ▶ Play Full History
+                </button>
+                 <button v-else-if="isPlaying" class="btn btn-danger" @click="toggleReplay">
+                    ⏸ Pause / Stop
+                </button>
+                
+                <div style="flex: 1; min-width: 200px;">
+                     <label for="speedRange" style="font-size:0.8rem;">Replay Speed</label>
+                    <input type="range" id="speedRange" min="50" max="1000" :value="replayDelay" @input="replayDelay = $event.target.value" style="width: 100%;">
+                </div>
+            </div>
+
+             <button v-if="transactions.length > 0" class="btn btn-danger" style="align-self:flex-start; padding: 8px;" @click="resetData">
+                🗑 Clear All Data
+            </button>
+        </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-panel" v-if="transactions.length > 0">
+        <div class="stat-card">
+            <div class="stat-value">{{ uniqueUsers.size }}</div>
+            <div class="stat-label">Unique Users</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ totalVolume.toLocaleString() }}</div>
+            <div class="stat-label">Total Volume</div>
+        </div>
+        <div class="stat-card">
+             <div class="stat-value" :style="{color: systemBalanceTotal >= 0 ? '#059669' : '#dc2626'}">{{ systemBalanceTotal.toLocaleString() }}</div>
+            <div class="stat-label">System Net Balance</div>
+        </div>
+    </div>
+
+    <!-- Visuals -->
+    <div class="main-workspace" v-if="transactions.length > 0">
+        
+        <!-- Graph -->
+        <div class="graph-wrapper">
+            <div class="graph-header">
+                <span>Network Graph (Node Size = Final Balance)</span>
+                <span style="font-size:0.8rem; font-weight:normal; color:#64748b">Drag nodes to rearrange</span>
+            </div>
+            <div id="network-graph"></div>
+            
+            <div class="legend" style="position:absolute; bottom:10px; right:20px;">
+                 <div><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#6366f1;margin-right:5px;"></span>Sender Node</div>
+                 <div style="margin-top:4px;"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#ec4899;margin-right:5px;"></span>Receiver Node</div>
+            </div>
+        </div>
+
+        <!-- History Log -->
+        <div class="history-wrapper">
+            <div class="history-header">
+                <h3>Deduplicated Transaction Log ({{ sortedTransactions.length }} Records)</h3>
+                <p style="margin:0; font-size:0.85rem; color:#64748b;">
+                    <span>Sorted Chronologically</span>
+                </p>
+            </div>
+            
+            <div class="log-list-container">
+                <div v-for="tx in sortedTransactions" :key="tx.id" class="log-item">
+                    
+                    <div class="log-row-top">
+                        <span class="log-meta">{{ new Date(tx.timestamp).toLocaleString() }}</span>
+                        <span style="font-size:0.75rem; border:1px solid #cbd5e1; padding:2px 6px; border-radius:4px; background:#f8fafc;">{{ tx.type }}</span>
+                    </div>
+
+                    <div class="log-row-top" style="align-items:center;">
+                        <div class="log-amount" :class="tx.amount >= 0 ? 'text-green' : 'text-red'">
+                            {{ tx.amount >= 0 ? '+' : '' }}{{ tx.amount }}
+                        </div>
+                        
+                        <div style="font-size:0.95rem; font-weight:bold;">
+                             <span style="color:#6366f1">{{ tx.userId }}</span> 
+                             <span style="margin:0 8px;">➜</span> 
+                             <span style="color:#ec4899">{{ tx.otherUserId }}</span>
+                        </div>
+                    </div>
+
+                    <div class="log-row-top" style="font-size:0.8rem; color:#64748b;">
+                         <span>My Bal: {{ tx.ownBalance }}</span>
+                         <span>Other Bal: {{ tx.otherBalance }}</span>
+                    </div>
+                </div>
+                
+                <div style="text-align:center; padding:20px; color:#94a3b8; border-top:1px solid var(--border-color); font-style:italic;">
+                    End of Deduplicated History
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Empty State -->
+    <div v-else class="empty-state">
+        <h2>No Data Loaded</h2>
+        <p>Upload multiple CSV files or paste logs from different users.</p>
+        
+        <div style="text-align:left; background:#f1f5f9; padding:20px; border-radius:8px; margin-top:20px;">
+            <strong>Data Format:</strong><br>
+            <code>userId,type,otherUserId,amount,ownBalance,otherBalance,timestamp</code><br><br>
+            <strong>Merge Logic:</strong><br>
+            If User A sends to User B and User B records the receipt, the system detects this as a pair and keeps only one transaction record based on the earliest timestamp.
+        </div>
+    </div>
+</div>
+
+<script>
+const { createApp, ref, computed, onMounted, nextTick, watch } = Vue;
+
+createApp({
+    setup() {
+        const fileInput = ref(null);
+        const transactions = ref([]);
+        const isReplaying = ref(false);
+        const replayIndex = ref(0);
+        const replayDelay = 1500;
+        const isPlaying = ref(false);
+        const showPasteInput = ref(false);
+        const pasteData = ref('');
+        let replayInterval = null;
+
+        // Derived State
+        const uniqueUsers = computed(() => {
+            const users = new Set();
+            transactions.value.forEach(t => {
+                users.add(t.userId);
+                users.add(t.otherUserId);
+            });
+            return users;
+        });
+
+        const totalVolume = computed(() => {
+            return transactions.value.reduce((acc, curr) => acc + Math.abs(curr.amount), 0);
+        });
+
+        const userFinalBalances = computed(() => {
+            const balances = {};
+            if (transactions.value.length === 0) return balances;
+            
+            // Sort by timestamp to ensure final state
+            const sorted = [...transactions.value].sort((a,b) => a.timestamp - b.timestamp);
+            
+            sorted.forEach(tx => {
+                balances[tx.userId] = tx.ownBalance;
+                balances[tx.otherUserId] = tx.otherBalance;
+            });
+            return balances;
+        });
+
+        const systemBalanceTotal = computed(() => {
+            const vals = Object.values(userFinalBalances.value);
+            // Using parseFloat to handle large numbers and avoid floating point errors roughly
+            return vals.reduce((a, b) => a + b, 0); 
+        });
+
+        const sortedTransactions = computed(() => {
+            return [...transactions.value].sort((a,b) => a.timestamp - b.timestamp);
+        });
+
+        // --- Core Logic: CSV Parser & Deduplicator ---
+
+        // Setzt gepinnte Multi-QR-Chunks (YSMCHUNK i/n ...) wieder zu einem CSV zusammen
+        function reassembleChunks(text) {
+            const lines = text.split('\n');
+            const chunks = new Map();
+            let currentIdx = -1;
+            let total = 0;
+            lines.forEach(line => {
+                const m = line.match(/^YSMCHUNK (\d+)\/(\d+) /);
+                if (m) {
+                    currentIdx = parseInt(m[1]) - 1;
+                    total = Math.max(total, parseInt(m[2]));
+                    chunks.set(currentIdx, line.substring(m[0].length));
+                } else if (currentIdx >= 0) {
+                    chunks.set(currentIdx, chunks.get(currentIdx) + '\n' + line);
+                } else {
+                    // normaler CSV-Text ohne Chunk-Marker: unverändert lassen
+                    if (!chunks.has(-2)) chunks.set(-2, '');
+                    chunks.set(-2, chunks.get(-2) + line + '\n');
+                }
+            });
+            if (total > 0) {
+                let out = '';
+                for (let i = 0; i < total; i++) out += (chunks.get(i) || '');
+                return out;
+            }
+            return chunks.get(-2) || text;
+        }
+
+        function parseCSVText(content) {
+            content = reassembleChunks(content);
+            if (!content || content.trim().length === 0) return [];
+
+            const lines = content.split('\n').filter(line => line.trim() !== '');
+            if (lines.length < 2) return [];
+
+            const rawHeaders = lines[0].split(',').map(h => h.toLowerCase().trim());
+            
+            const data = [];
+            for (let i = 1; i < lines.length; i++) {
+                try {
+                    const row = [];
+                    let current = '';
+                    let inQuotes = false;
+                    
+                    for(let char of lines[i]) {
+                        if(char === '"') inQuotes = !inQuotes;
+                        else if(char === ',' && !inQuotes) { row.push(current.trim()); current = ''; }
+                        else current += char;
+                    }
+                    row.push(current.trim());
+
+                    const record = {};
+                    let validRow = true;
+                    
+                    rawHeaders.forEach((header, index) => {
+                        let val = row[index];
+                        if (val === undefined || val === '') return;
+                        
+                        if (['amount', 'ownbalance', 'otherbalance'].includes(header)) {
+                            val = parseFloat(val);
+                        } else if (header.includes('timestamp')) {
+                            const t = new Date(val).getTime();
+                            if (isNaN(t)) { validRow = false; }
+                            else { val = t; }
+                        }
+                        record[header] = val;
+                    });
+
+                    if (validRow && record.userid && record.otheruserid && !isNaN(record.amount) && record.timestamp > 0) {
+                        data.push({
+                            id: Math.random().toString(36).substr(2, 9),
+                            userId: String(record.userid),
+                            type: record.type || 'transfer',
+                            otherUserId: String(record.otheruserid),
+                            amount: record.amount,
+                            ownBalance: isNaN(record.ownbalance) ? 0 : record.ownbalance,
+                            otherBalance: isNaN(record.otherbalance) ? 0 : record.otherbalance,
+                            timestamp: record.timestamp
+                        });
+                    }
+                } catch (err) {
+                    console.error("Parsing error on line " + i, err);
+                }
+            }
+            return data;
+        }
+
+        function deduplicateTransactions(rawData) {
+            const map = new Map();
+            
+            rawData.forEach(tx => {
+                // Create a normalized key for the pair: sort user IDs alphabetically
+                // This ensures A->B and B->A produce the same key
+                const participants = [tx.userId, tx.otherUserId].sort();
+                const key = `${participants[0]}<->${participants[1]}:${Math.abs(tx.amount)}`;
+                
+                if (map.has(key)) {
+                    const existingTx = map.get(key);
+                    
+                    // Logic: Keep the one with the earlier timestamp
+                    if (tx.timestamp < existingTx.timestamp) {
+                        console.log(`Deduplication: Replacing record at ${new Date(existingTx.timestamp)} with new earlier record at ${new Date(tx.timestamp)}`);
+                        map.set(key, tx);
+                    } else {
+                        // console.log(`Deduplication: Ignoring duplicate later record for pair ${key}`);
+                    }
+                } else {
+                    map.set(key, tx);
+                }
+            });
+
+            return Array.from(map.values());
+        }
+
+        const handleFileUpload = (event) => {
+            const files = event.target.files;
+            if (files.length === 0) return;
+
+            let loadedFiles = 0;
+            const newTransactions = [];
+
+            Array.from(files).forEach(file => {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        // Parse the file content
+                        const parsed = parseCSVText(e.target.result);
+                        
+                        if (parsed.length > 0) {
+                            console.log(`Loaded ${parsed.length} transactions from ${file.name}`);
+                            newTransactions.push(...parsed);
+                        } else {
+                            alert(`No valid data found in ${file.name}`);
+                        }
+                    } catch (err) {
+                        alert(`Error parsing ${file.name}: ${err.message}`);
+                    }
+                    
+                    loadedFiles++;
+                    if (loadedFiles === files.length) {
+                        // 1. Merge all raw data
+                        const mergedRaw = [...transactions.value, ...newTransactions];
+                        
+                        // 2. Deduplicate
+                        const deduped = deduplicateTransactions(mergedRaw);
+                        
+                        // 3. Sort by Time
+                        transactions.value = deduped.sort((a,b) => a.timestamp - b.timestamp);
+
+                        nextTick(() => drawGraph(transactions.value));
+                    }
+                };
+                reader.readAsText(file);
+            });
+        };
+
+        const processPasteData = () => {
+            if (pasteData.value.trim().length === 0) return;
+
+            // Split by the separator
+            const fileBlocks = pasteData.value.split(/---END_OF_FILE---/i);
+            const allNewTransactions = [];
+
+            fileBlocks.forEach(block => {
+                if (block.trim().length > 0) {
+                    const parsed = parseCSVText(block);
+                    if (parsed.length > 0) {
+                        console.log(`Parsed ${parsed.length} transactions from paste block.`);
+                        allNewTransactions.push(...parsed);
+                    }
+                }
+            });
+
+            if (allNewTransactions.length === 0) {
+                alert("Could not detect valid data in the pasted blocks. Check format.");
+            } else {
+                // Merge and Deduplicate
+                const mergedRaw = [...transactions.value, ...allNewTransactions];
+                const deduped = deduplicateTransactions(mergedRaw);
+
+                transactions.value = deduped.sort((a,b) => a.timestamp - b.timestamp);
+                
+                pasteData.value = '';
+                showPasteInput.value = false;
+                nextTick(() => drawGraph(transactions.value));
+            }
+        };
+
+        const resetData = () => {
+            if(confirm("Are you sure you want to clear all data and history?")) {
+                transactions.value = [];
+                replayIndex.value = 0;
+                isPlaying.value = false;
+                stopReplayLoop();
+                nextTick(() => drawGraph([]));
+            }
+        };
+
+        const toggleReplay = () => {
+            if (isPlaying.value) stopReplayLoop();
+            else startReplayLoop();
+        };
+
+        const replayTransactions = () => {
+            if (transactions.value.length === 0) return;
+            
+            // Reset graph visually
+            nextTick(() => drawGraph([])); 
+            
+            isReplaying.value = true;
+            let idx = 0;
+
+            replayInterval = setInterval(() => {
+                if (idx >= transactions.value.length || !isReplaying.value) {
+                    clearInterval(replayInterval);
+                    isReplaying.value = false;
+                    return;
+                }
+
+                const txSlice = transactions.value.slice(0, idx + 1);
+                nextTick(() => updateGraphWithState(txSlice));
+                
+                replayIndex.value = idx + 1;
+                idx++;
+            }, replayDelay);
+        };
+
+        const startReplayLoop = () => {
+            if (transactions.value.length === 0) return;
+            isPlaying.value = true;
+            let currentIndex = 0;
+
+            stopReplayLoop();
+
+            const playNext = () => {
+                if (currentIndex >= transactions.value.length || !isPlaying.value) {
+                    stopReplayLoop();
+                    return;
+                }
+                nextTick(() => updateGraphWithState(transactions.value.slice(0, currentIndex + 1)));
+                currentIndex++;
+                setTimeout(playNext, replayDelay);
+            };
+            playNext();
+        };
+
+        const stopReplayLoop = () => {
+            isPlaying.value = false;
+            if (replayInterval) clearInterval(replayInterval);
+            if (!isReplaying.value && transactions.value.length > 0) {
+                 nextTick(() => updateGraphWithState(transactions.value));
+            }
+        };
+
+        watch(replayDelay, (newVal) => {
+            if (isReplaying.value && replayInterval) {
+                clearInterval(replayInterval);
+                replayTransactions();
+            }
+        });
+
+        // --- D3 Visualization ---
+
+        const drawGraph = (history) => {
+            const container = document.getElementById('network-graph');
+            if (!container) return;
+
+            container.innerHTML = ''; 
+            
+            if (history.length === 0) {
+                container.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#94a3b8;flex-direction:column;">Waiting for data...</div>';
+                return;
+            }
+
+            // Build State from History
+            const nodesMap = new Map();
+            const links = [];
+            
+            history.forEach(tx => {
+                if (!nodesMap.has(tx.userId)) nodesMap.set(tx.userId, { id: tx.userId, group: 1, value: 0 });
+                if (!nodesMap.has(tx.otherUserId)) nodesMap.set(tx.otherUserId, { id: tx.otherUserId, group: 2, value: 0 });
+
+                links.push({ source: tx.userId, target: tx.otherUserId, value: Math.abs(tx.amount), amount: tx.amount });
+
+                const nodeA = nodesMap.get(tx.userId);
+                const nodeB = nodesMap.get(tx.otherUserId);
+                
+                // Update final balance
+                nodeA.value = tx.ownBalance;
+                nodeB.value = tx.otherBalance;
+            });
+
+            const nodes = Array.from(nodesMap.values());
+            const rect = container.getBoundingClientRect();
+            const width = rect.width || 600;
+            const height = rect.height || 400;
+
+            if (width === 0 || height === 0) return; 
+
+            d3.select(container).selectAll("*").remove();
+            
+            const svg = d3.select(container)
+                .append("svg")
+                .attr("width", "100%")
+                .attr("height", "100%")
+                .attr("viewBox", [0, 0, width, height]);
+
+            const colorScale = d3.scaleOrdinal()
+                .domain(nodes.map(n => n.id))
+                .range(d3.schemeTableau10);
+
+            const simulation = d3.forceSimulation(nodes)
+                .force("link", d3.forceLink(links).id(d => d.id).distance(150))
+                .force("charge", d3.forceManyBody().strength(-800)) 
+                .force("center", d3.forceCenter(width / 2, height / 2))
+                .force("collide", d3.forceCollide(d => Math.sqrt(Math.max(0,d.value)) + 25)); 
+
+            const linkGroup = svg.append("g").selectAll("line")
+                .data(links)
+                .join("line")
+                    .attr("stroke", "#94a3b8")
+                    .attr("stroke-opacity", 0.6)
+                    .attr("stroke-width", d => Math.max(1, Math.sqrt(d.value)));
+
+            const node = svg.append("g").selectAll("circle")
+                .data(nodes)
+                .join("circle")
+                    .attr("r", d => Math.sqrt(Math.max(0,d.value)) + 15) 
+                    .attr("fill", d => colorScale(d.id))
+                    .attr("stroke", "#fff")
+                    .attr("stroke-width", 2)
+                    .call(drag(simulation));
+
+            const text = svg.append("g").selectAll("text")
+                .data(nodes)
+                .join("text")
+                    .text(d => d.id)
+                    .attr("dx", 0)
+                    .attr("dy", (d) => Math.sqrt(Math.max(0,d.value)) + 35) 
+                    .attr("text-anchor", "middle")
+                    .attr("fill", "#1e293b")
+                    .attr("font-size", "14px")
+                    .attr("font-weight", "bold")
+                    .call(drag(simulation));
+
+            simulation.on("tick", () => {
+                linkGroup.attr("x1", d => d.source.x)
+                        .attr("y1", d => d.source.y)
+                        .attr("x2", d => d.target.x)
+                        .attr("y2", d => d.target.y);
+
+                node.attr("cx", d => d.x)
+                    .attr("cy", d => d.y);
+
+                text.attr("x", d => d.x)
+                    .attr("y", d => d.y);
+            });
+
+            function drag(simulation) {
+                return d3.drag()
+                    .on("start", (event, d) => {
+                        if (!event.active) simulation.alphaTarget(0.3).restart();
+                        d.fx = d.x;
+                        d.fy = d.y;
+                    })
+                    .on("drag", (event, d) => {
+                        d.fx = event.x;
+                        d.fy = event.y;
+                    })
+                    .on("end", (event, d) => {
+                        if (!event.active) simulation.alphaTarget(0);
+                        d.fx = null;
+                        d.fy = null;
+                    });
+            }
+        };
+
+        const updateGraphWithState = (history) => {
+            drawGraph(history);
+        };
+
+        onMounted(() => {
+             nextTick(() => drawGraph([]));
+        });
+
+        return {
+            fileInput,
+            handleFileUpload,
+            transactions,
+            sortedTransactions,
+            uniqueUsers,
+            totalVolume,
+            systemBalanceTotal,
+            isReplaying,
+            replayIndex,
+            isPlaying,
+            replayDelay,
+            showPasteInput,
+            pasteData,
+            processPasteData,
+            toggleReplay,
+            resetData,
+            replayTransactions
+        };
+    }
+}).mount('#app');
+</script>
+</body>
+</html>

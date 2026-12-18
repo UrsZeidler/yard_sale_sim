@@ -402,7 +402,42 @@
 
             // UI für den Export-Bereich aktualisieren
             document.getElementById('csv-export').value = csvContent;
-            generateQRCode('qrcode-export', csvContent);
+
+            // QR-Code(s) erzeugen: bei langem Verlauf in Chunks aufteilen (QR-Kapazität ca. 2900 Zeichen)
+            const container = document.getElementById('qrcode-export');
+            container.innerHTML = '';
+            const CHUNK_SIZE = 2000;
+            if (csvContent.length <= CHUNK_SIZE) {
+                new QRCode(container, { text: csvContent, width: 128, height: 128, correctLevel: QRCode.CorrectLevel.L });
+            } else {
+                const chunks = [];
+                let rest = csvContent;
+                while (rest.length > 0) {
+                    let cut = Math.min(CHUNK_SIZE, rest.length);
+                    if (rest.length > CHUNK_SIZE) {
+                        const nl = rest.lastIndexOf('\n', CHUNK_SIZE);
+                        if (nl > 0) cut = nl + 1;
+                    }
+                    chunks.push(rest.slice(0, cut));
+                    rest = rest.slice(cut);
+                }
+                chunks.forEach((chunk, i) => {
+                    const wrapper = document.createElement('div');
+                    wrapper.style.marginBottom = '12px';
+                    const label = document.createElement('p');
+                    label.textContent = `QR ${i + 1}/${chunks.length}`;
+                    const qrDiv = document.createElement('div');
+                    wrapper.appendChild(label);
+                    wrapper.appendChild(qrDiv);
+                    container.appendChild(wrapper);
+                    new QRCode(qrDiv, {
+                        text: `YSMCHUNK ${i + 1}/${chunks.length} ${chunk}`,
+                        width: 128,
+                        height: 128,
+                        correctLevel: QRCode.CorrectLevel.L
+                    });
+                });
+            }
             
             const exportSectionContent = document.getElementById('export-section-content');
             exportSectionContent.style.display = 'block';
