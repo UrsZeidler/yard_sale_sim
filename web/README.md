@@ -2,12 +2,21 @@
 
 Zwei kleine, eigenständige Implementierungen des Yard-Sale Model of Asset Exchange (YSM) zum Ausprobieren:
 
-## ysm.html
+## ysm.html / ysm.css / ysm.js
 
 Transaktions-App für das Smartphone: Zwei Geräte (Spieler) führen eine YSM-Transaktion per QR-Code/CSV-Handshake durch (Init → Execute → Confirm). Die Richtung des Transfers bestimmt die Parität der Transaktionszähler beider Seiten, der Betrag ist `min(guthabenA, guthabenB) * prozentsatz / 100`.
 
-- Einfach im Browser öffnen (QR-Code-Bibliothek wird von einem CDN geladen).
-- Transaktionshistorie kann als CSV exportiert werden.
+- Getrennt in `ysm.html` (Markup), `ysm.css` (Styling), `ysm.js` (Logik + DOM).
+- Einfach `ysm.html` im Browser öffnen (QR-Bibliotheken werden von CDNs geladen).
+- Transaktionshistorie kann als CSV / Multi-QR exportiert werden.
+
+### Tests
+
+Die reine Logik in `ysm.js` ist in Node testbar (`module.exports`), die Tests liegen in `test/ysm.test.js`:
+
+```
+node --test web/test/ysm.test.js
+```
 
 ## ysm-simulation.js
 

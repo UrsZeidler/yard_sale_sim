@@ -15,6 +15,10 @@ jobs:
         with:
           node-version: 20
       - name: Syntax-Check
-        run: node --check web/ysm-simulation.js
+        run: |
+          node --check web/ysm-simulation.js
+          node --check web/ysm.js
+      - name: Unit-Tests (echte App-Logik aus web/ysm.js)
+        run: node --test web/test/ysm.test.js
       - name: Simulation ausfuehren
         run: node web/ysm-simulation.js
