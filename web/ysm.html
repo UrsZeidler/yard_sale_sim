@@ -86,6 +86,8 @@
             <h2>Transaktion ausführen</h2>
             <p>Scannen Sie den QR-Code des anderen Benutzers:</p>
             <input type="text" id="scan-input" placeholder="CSV-Daten hier einfügen">
+            <button id="scan-qr-btn" type="button">Per Kamera scannen</button>
+            <div id="qr-reader" style="display: none; margin-top: 10px;"></div>
             <button id="execute-transaction-btn">Transaktion ausführen</button>
             <div id="execute-qrcode" style="display: none;">
                 <h3>QR-Code zur Bestätigung:</h3>
@@ -99,6 +101,8 @@
             <h2>Transaktion bestätigen</h2>
             <p>Scannen Sie den Bestätigungs-QR-Code des anderen Benutzers:</p>
             <input type="text" id="confirm-input" placeholder="CSV-Daten hier einfügen">
+            <button id="confirm-qr-btn" type="button">Per Kamera scannen</button>
+            <div id="qr-reader-confirm" style="display: none; margin-top: 10px;"></div>
             <button id="confirm-transaction-btn">Transaktion bestätigen</button>
         </div>
 
@@ -123,6 +127,7 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
     <script>
         // Globale Variablen
         let userId = '';
@@ -157,6 +162,14 @@
            
            // Event-Listener für den neuen Export-Button
            document.getElementById('export-history-btn').addEventListener('click', exportHistory);
+
+           // Event-Listener für die Kamera-QR-Scanner
+           document.getElementById('scan-qr-btn').addEventListener('click', function() {
+               toggleScanner('qr-reader', 'scan-input', 'scan-qr-btn');
+           });
+           document.getElementById('confirm-qr-btn').addEventListener('click', function() {
+               toggleScanner('qr-reader-confirm', 'confirm-input', 'confirm-qr-btn');
+           });
         });
 
         // GUID generieren
@@ -396,6 +409,43 @@
             
             // Scroll zum Export-Bereich
             exportSectionContent.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // QR-Scanner per Kamera (erfordert HTTPS oder localhost)
+        const scanners = {};
+
+        function toggleScanner(readerId, inputId, btnId) {
+            if (scanners[readerId]) {
+                stopScanner(readerId, btnId);
+                return;
+            }
+            const reader = document.getElementById(readerId);
+            reader.style.display = 'block';
+            document.getElementById(btnId).textContent = 'Scannen stoppen';
+            const scanner = new Html5Qrcode(readerId);
+            scanners[readerId] = scanner;
+            scanner.start(
+                { facingMode: 'environment' },
+                { fps: 10, qrbox: 250 },
+                function(decodedText) {
+                    document.getElementById(inputId).value = decodedText;
+                    stopScanner(readerId, btnId);
+                },
+                function() {}
+            ).catch(function(err) {
+                alert('Kamera konnte nicht gestartet werden: ' + err);
+                stopScanner(readerId, btnId);
+            });
+        }
+
+        function stopScanner(readerId, btnId) {
+            const scanner = scanners[readerId];
+            if (scanner) {
+                scanner.stop().catch(function() {});
+                delete scanners[readerId];
+            }
+            document.getElementById(readerId).style.display = 'none';
+            document.getElementById(btnId).textContent = 'Per Kamera scannen';
         }
 
         // QR-Code generieren (Hilfsfunktion)
