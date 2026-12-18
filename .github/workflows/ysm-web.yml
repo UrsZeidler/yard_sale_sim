@@ -1,0 +1,20 @@
+name: YSM web simulation
+
+on:
+  pull_request:
+  push:
+    branches:
+      - master
+
+jobs:
+  sim:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Syntax-Check
+        run: node --check web/ysm-simulation.js
+      - name: Simulation ausfuehren
+        run: node web/ysm-simulation.js
