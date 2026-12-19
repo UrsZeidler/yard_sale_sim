@@ -123,7 +123,8 @@
     let transactionCounter = 0;
     let transactionInProgress = null;
     let transactionHistory = [];
-    let percentage = 10;
+    // Fester Prozentsatz für alle Teilnehmer – darf nicht änderbar sein, sonst rechnen die Seiten unterschiedlich
+    const percentage = 10;
 
     function showModeSelect() {
         document.getElementById('init-transaction-btn').disabled = false;
@@ -177,13 +178,6 @@
     });
 
     function initTransaction() {
-        percentage = parseFloat(document.getElementById('percentage-input').value);
-
-        if (isNaN(percentage) || percentage < 1 || percentage > 100) {
-            alert('Bitte geben Sie einen gültigen Prozentsatz ein (1-100).');
-            return;
-        }
-
         document.getElementById('init-transaction-btn').disabled = true;
 
         // Init-Sektion mit QR/CSV bleibt sichtbar (zum Zeigen), Confirm kommt zusätzlich darunter

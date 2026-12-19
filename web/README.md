@@ -30,7 +30,7 @@ stateDiagram-v2
     Auswahl --> Ausfuehren : "▶ Transaktion ausführen"
 
     state "Gerät A (Initiator)" as A {
-        Beginnen --> A_QR : Prozentsatz eingeben
+        Beginnen --> A_QR : fester Prozentsatz (10 %, im Code)
         A_QR --> A_Confirm : A zeigt Init-QR (id,balance,counter)
         A_Confirm --> A_Fertig : A scannt B's Bestätigungs-QR
     }
