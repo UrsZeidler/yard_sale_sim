@@ -10,6 +10,49 @@ Transaktions-App für das Smartphone: Zwei Geräte (Spieler) führen eine YSM-Tr
 - Einfach `ysm.html` im Browser öffnen (QR-Bibliotheken werden von CDNs geladen).
 - Transaktionshistorie kann als CSV / Multi-QR exportiert werden.
 
+### Ablauf der App (Mode-Select)
+
+Zu Beginn zeigt die App eine Auswahl mit zwei Optionen – „Transaktion beginnen" oder
+„Transaktion ausführen". Erst danach wird die jeweilige Sektion eingeblendet; über
+„⬅ Zurück zur Auswahl" kommt man jederzeit zurück, nach abgeschlossener Transaktion
+automatisch.
+
+### Transaktions-Flow (State-Diagramm)
+
+Zwei Geräte (A = Initiator, B = Ausführender) tauschen pro Transaktion drei QR/CSV-Nachrichten aus:
+
+```mermaid
+stateDiagram-v2
+    [*] --> Auswahl : App-Start
+    Auswahl --> Beginnen : "➕ Transaktion beginnen"
+    Auswahl --> Ausfuehren : "▶ Transaktion ausführen"
+
+    state "Gerät A (Initiator)" as A {
+        Beginnen --> A_QR : Prozentsatz eingeben
+        A_QR --> A_Confirm : A zeigt Init-QR (id,balance,counter)
+        A_Confirm --> A_Fertig : A scannt B's Bestätigungs-QR
+    }
+    state "Gerät B (Ausführender)" as B {
+        Ausfuehren --> B_Execute : B scannt A's Init-QR
+        B_Execute --> B_QR : B zeigt Bestätigungs-QR
+        B_QR --> B_Fertig : B hat gebucht
+    }
+
+    A_QR --> B_Execute : Init-CSV/QR (A → B)
+    B_QR --> A_Confirm : Confirm-CSV/QR (B → A)
+    A_Fertig --> Auswahl : zurück zur Auswahl
+    B_Fertig --> Auswahl : zurück zur Auswahl
+
+    note right of A_QR
+        Betrag = min(guthabenA, guthabenB) * prozentsatz / 100
+        Richtung: Summe der Transaktionszähler gerade → Initiator erhält,
+        ungerade → Initiator zahlt. Beide Seiten rechnen identisch.
+    end note
+```
+
+Beide Geräte buchen unabhängig, aber konsistent: A führt `confirm` aus, B führt
+`execute` aus – die Paritätsregel sorgt dafür, dass beide auf dieselbe Richtung kommen.
+
 ### Tests
 
 Die reine Logik in `ysm.js` ist in Node testbar (`module.exports`), die Tests liegen in `test/ysm.test.js`:
@@ -33,7 +76,8 @@ Visualisierung der Transaktionshistorien (Vue 3 + D3, statisch im Browser):
 - Lädt die CSV-Exporte mehrerer Nutzer (Upload oder Paste, mehrere Blöcke mit `---END_OF_FILE---` getrennt)
 - Merged und dedupliziert die Logs (A→B und B→A mit gleichem Betrag = eine Transaktion)
 - Zeigt Kennzahlen (Unique Users, Gesamtvolumen, System-Saldo), einen Netzwerk-Graphen
-  (Knotengröße = Guthaben) und das chronologische Log mit Replay-Funktion
+  (Knotenfarbe = Guthaben, log rechts daneben mit Scrollbalken) und das chronologische Log
+  mit Replay (aktuelle Transaktion wird hervorgehoben und mitscrollt)
 - Nimmt auch gepinnte Multi-QR-Exporte entgegen (`YSMCHUNK i/n`-Marker werden automatisch
   zu einem CSV zusammengesetzt) – siehe Export in `ysm.html`
 - Beispieldaten liegen in `examples/` (aus `ysm-simulation.js --csv` generiert)
