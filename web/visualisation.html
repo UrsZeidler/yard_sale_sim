@@ -8,7 +8,8 @@
     <script src="https://d3js.org/d3.v7.min.js"></script>
     <style>
         :root { --primary: #2563eb; --bg: #f8fafc; --text: #1e293b; --card-bg: #ffffff; --border-color: #e2e8f0; }
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg); color: var(--text); margin: 0; padding: 20px; height: 100vh; display: flex; flex-direction: column; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg); color: var(--text); margin: 0; padding: 20px; height: 100vh; display: flex; flex-direction: column; overflow: hidden; box-sizing: border-box; }
+        #app { display: flex; flex-direction: column; height: 100%; min-height: 0; }
         header { text-align: center; margin-bottom: 20px; } h1 { margin: 0; } p.subtitle { color: #64748b; margin-top: 5px; }
         
         .controls-container {
@@ -22,7 +23,7 @@
         input[type="file"] { display: none; }
 
         .main-workspace {
-            flex: 1; display: flex; flex-direction: column; gap: 20px; min-height: 0;
+            flex: 1; display: flex; flex-direction: row; gap: 0; min-height: 0;
         }
 
         .stats-panel {
@@ -33,15 +34,15 @@
 
         .graph-wrapper {
             background: var(--card-bg); border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-            flex: none; display: flex; flex-direction: column; position: relative; overflow: hidden;
+            flex: 1; display: flex; flex-direction: column; position: relative; overflow: hidden; min-width: 300px; min-height: 0;
         }
         .splitter {
-            height: 10px; cursor: row-resize; background: var(--border-color); border-radius: 5px;
-            flex-shrink: 0; margin: 2px 0; position: relative;
+            width: 10px; cursor: col-resize; background: var(--border-color); border-radius: 5px;
+            flex-shrink: 0; margin: 0 2px; position: relative;
         }
         .splitter::after {
             content: '⠿'; position: absolute; inset: 0; display: flex; align-items: center;
-            justify-content: center; color: #94a3b8; font-size: 10px;
+            justify-content: center; color: #94a3b8; font-size: 10px; writing-mode: vertical-lr;
         }
         .splitter:hover, .splitter.dragging { background: #94a3b8; }
         #network-graph { width: 100%; flex-grow: 1; min-height: 250px; border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; }
@@ -49,7 +50,7 @@
         
         .history-wrapper {
             background: var(--card-bg); border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-            flex: 1; display: flex; flex-direction: column; overflow: hidden;
+            flex: none; display: flex; flex-direction: column; overflow: hidden; min-height: 0;
         }
         .history-header { padding: 15px 20px; background: #f1f5f9; border-bottom: 1px solid var(--border-color); font-weight: bold; flex-shrink: 0; }
         .log-list-container { flex: 1; overflow-y: auto; padding: 0; background-color: #fff; }
@@ -58,6 +59,11 @@
             padding: 12px 20px; border-bottom: 1px solid var(--border-color); font-size: 0.9rem; display: flex; flex-direction: column; gap: 5px; transition: background 0.2s;
         }
         .log-item:hover { background-color: #f8fafc; border-left: 4px solid var(--primary); }
+        .log-item-active {
+            background-color: #dbeafe !important;
+            border-left: 4px solid var(--primary) !important;
+            box-shadow: inset 0 0 0 1px var(--primary);
+        }
         .log-row-top { display: flex; justify-content: space-between; align-items: center; }
         .log-meta { color: #64748b; font-size: 0.8rem; } .log-amount { font-weight: bold; font-family: monospace; font-size: 1.1em; }
         .text-green { color: #059669; } .text-red { color: #dc2626; }
@@ -169,10 +175,10 @@
     <div class="main-workspace" v-if="transactions.length > 0">
         
         <!-- Graph -->
-        <div class="graph-wrapper" :style="{ height: graphHeight + 'px' }">
+        <div class="graph-wrapper">
             <div class="graph-header">
                 <span>Network Graph (Farbe = Guthaben)</span>
-                <span style="font-size:0.8rem; font-weight:normal; color:#64748b">Drag nodes to rearrange · Splitter unten ziehen = Graph/Liste größer</span>
+                <span style="font-size:0.8rem; font-weight:normal; color:#64748b">Drag nodes to rearrange · Splitter ziehen = Graph/Liste skalieren</span>
             </div>
             <div id="network-graph"></div>
 
@@ -187,7 +193,7 @@
         <div class="splitter" :class="{ dragging: isResizing }" @mousedown="startResize" title="Ziehen, um Graph und Liste zu skalieren"></div>
 
         <!-- History Log -->
-        <div class="history-wrapper">
+        <div class="history-wrapper" :style="{ width: logWidth + 'px' }">
             <div class="history-header">
                 <h3>Deduplicated Transaction Log ({{ sortedTransactions.length }} Records)</h3>
                 <p style="margin:0; font-size:0.85rem; color:#64748b;">
@@ -196,7 +202,7 @@
             </div>
             
             <div class="log-list-container">
-                <div v-for="tx in sortedTransactions" :key="tx.id" class="log-item">
+                <div v-for="(tx, index) in sortedTransactions" :key="tx.id" class="log-item" :class="{ 'log-item-active': index === currentReplayIndex }">
                     
                     <div class="log-row-top">
                         <span class="log-meta">{{ new Date(tx.timestamp).toLocaleString() }}</span>
@@ -256,8 +262,9 @@ createApp({
         const isPlaying = ref(false);
         const showPasteInput = ref(false);
         const pasteData = ref('');
-        const graphHeight = ref(420);
+        const logWidth = ref(420);
         const isResizing = ref(false);
+        const currentReplayIndex = ref(-1);
         let replayInterval = null;
 
         const startResize = (e) => {
@@ -267,8 +274,8 @@ createApp({
                 const workspace = document.querySelector('.main-workspace');
                 if (!workspace) return;
                 const rect = workspace.getBoundingClientRect();
-                const y = ev.clientY - rect.top;
-                graphHeight.value = Math.max(200, Math.min(y, rect.height - 160));
+                const x = ev.clientX - rect.left;
+                logWidth.value = Math.max(260, Math.min(rect.width - x, rect.width - 320));
                 nextTick(() => drawGraph(transactions.value));
             };
             const onUp = () => {
@@ -523,12 +530,22 @@ createApp({
             else startReplayLoop();
         };
 
+        // Hebt den aktuell abgespielten Log-Eintrag hervor und scrollt ihn in Sicht
+        const highlightCurrent = (idx) => {
+            currentReplayIndex.value = idx;
+            nextTick(() => {
+                const el = document.querySelector('.log-item-active');
+                if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            });
+        };
+
         const replayTransactions = () => {
             if (transactions.value.length === 0) return;
-            
+
             // Reset graph visually
-            nextTick(() => drawGraph([])); 
-            
+            nextTick(() => drawGraph([]));
+            currentReplayIndex.value = -1;
+
             isReplaying.value = true;
             let idx = 0;
 
@@ -536,12 +553,14 @@ createApp({
                 if (idx >= transactions.value.length || !isReplaying.value) {
                     clearInterval(replayInterval);
                     isReplaying.value = false;
+                    currentReplayIndex.value = -1;
                     return;
                 }
 
                 const txSlice = transactions.value.slice(0, idx + 1);
                 nextTick(() => updateGraphWithState(txSlice));
-                
+                highlightCurrent(idx);
+
                 replayIndex.value = idx + 1;
                 idx++;
             }, replayDelay);
@@ -560,6 +579,7 @@ createApp({
                     return;
                 }
                 nextTick(() => updateGraphWithState(transactions.value.slice(0, currentIndex + 1)));
+                highlightCurrent(currentIndex);
                 currentIndex++;
                 setTimeout(playNext, replayDelay);
             };
@@ -569,6 +589,7 @@ createApp({
         const stopReplayLoop = () => {
             isPlaying.value = false;
             if (replayInterval) clearInterval(replayInterval);
+            currentReplayIndex.value = -1;
             if (!isReplaying.value && transactions.value.length > 0) {
                  nextTick(() => updateGraphWithState(transactions.value));
             }
@@ -748,7 +769,8 @@ createApp({
             replayDelay,
             showPasteInput,
             pasteData,
-            graphHeight,
+            logWidth,
+            currentReplayIndex,
             isResizing,
             startResize,
             processPasteData,
