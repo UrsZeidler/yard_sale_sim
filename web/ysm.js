@@ -186,7 +186,7 @@
 
         document.getElementById('init-transaction-btn').disabled = true;
 
-        document.getElementById('init').style.display = 'none';
+        // Init-Sektion mit QR/CSV bleibt sichtbar (zum Zeigen), Confirm kommt zusätzlich darunter
         document.getElementById('confirm').style.display = 'block';
 
         const transactionData = {
