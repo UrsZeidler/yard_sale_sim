@@ -10,6 +10,21 @@
     <div class="container">
         <h1>Transaktions-App</h1>
 
+        <details class="section info-section">
+            <summary>ℹ️ Welches Modell ist das? (Yard-Sale Model of Asset Exchange)</summary>
+            <p>Diese App implementiert das <strong>Yard-Sale Model of Asset Exchange</strong> aus dem Paper
+            <em>Boghosian, Johnson &amp; Marcq: „An H Theorem for Boltzmann's Equation for the Yard-Sale Model
+            of Asset Exchange", J Stat Phys 161, 1339–1350 (2015)</em>
+            (<a href="https://doi.org/10.1007/s10955-015-1316-8">doi:10.1007/s10955-015-1316-8</a>)
+            – dieselbe Quelle wie die Java-Simulation in diesem Repository (siehe README.md).</p>
+            <p>Pro Transaktion zwischen zwei Agenten A und B:
+            <strong>Betrag = min(guthabenA, guthabenB) × prozentsatz / 100</strong>.
+            In der Originalregel ist die Richtung ein Münzwurf (±); hier wird sie deterministisch über die
+            <strong>Parität der Transaktionszähler</strong> bestimmt (gerade Summe → Initiator erhält den Betrag,
+            ungerade → Initiator zahlt), sodass beide Geräte die Richtung lokal und konsistent berechnen.
+            Die Gesamtsumme aller Guthaben bleibt erhalten (gelderhaltend).</p>
+        </details>
+
         <div class="section">
             <h2>Benutzerinformationen</h2>
             <p>ID: <span id="user-id"></span></p>

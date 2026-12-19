@@ -1,6 +1,8 @@
 # YSM Web-Experiment
 
-Zwei kleine, eigenständige Implementierungen des Yard-Sale Model of Asset Exchange (YSM) zum Ausprobieren:
+Zwei kleine, eigenständige Implementierungen des Yard-Sale Model of Asset Exchange (YSM) zum Ausprobieren.
+
+**Referenzmodell:** Boghosian, Johnson & Marcq, *An H Theorem for Boltzmann's Equation for the Yard-Sale Model of Asset Exchange*, J Stat Phys 161, 1339–1350 (2015), [doi:10.1007/s10955-015-1316-8](https://doi.org/10.1007/s10955-015-1316-8) – dieselbe Quelle wie die Java-Simulation in diesem Repo (siehe [README.md](../README.md)). Die Web-Implementierung nutzt `Betrag = min(guthabenA, guthabenB) × prozentsatz/100`; die Richtung (im Paper ein Münzwurf) wird über die Parität der Transaktionszähler bestimmt, damit beide Seiten konsistent rechnen.
 
 ## ysm.html / ysm.css / ysm.js
 
