@@ -125,6 +125,19 @@
     let transactionHistory = [];
     let percentage = 10;
 
+    function showModeSelect() {
+        document.getElementById('init-transaction-btn').disabled = false;
+        document.getElementById('execute-transaction-btn').disabled = false;
+        document.getElementById('mode-select').style.display = 'block';
+        document.getElementById('init').style.display = 'none';
+        document.getElementById('execute').style.display = 'none';
+        document.getElementById('confirm').style.display = 'none';
+        document.getElementById('init-qrcode').style.display = 'none';
+        document.getElementById('execute-qrcode').style.display = 'none';
+        document.getElementById('scan-input').value = '';
+        document.getElementById('confirm-input').value = '';
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
         userId = generateGUID();
         document.getElementById('user-id').textContent = userId;
@@ -139,7 +152,17 @@
         document.getElementById('execute-transaction-btn').addEventListener('click', executeTransaction);
         document.getElementById('confirm-transaction-btn').addEventListener('click', confirmTransaction);
 
-        document.getElementById('confirm').style.display = 'none';
+        document.getElementById('mode-begin-btn').addEventListener('click', function () {
+            document.getElementById('mode-select').style.display = 'none';
+            document.getElementById('init').style.display = 'block';
+        });
+        document.getElementById('mode-execute-btn').addEventListener('click', function () {
+            document.getElementById('mode-select').style.display = 'none';
+            document.getElementById('execute').style.display = 'block';
+        });
+        document.getElementById('back-to-mode-btn-1').addEventListener('click', showModeSelect);
+        document.getElementById('back-to-mode-btn-2').addEventListener('click', showModeSelect);
+        document.getElementById('back-to-mode-btn-3').addEventListener('click', showModeSelect);
 
         document.getElementById('export-history-btn').addEventListener('click', exportHistory);
 
@@ -149,6 +172,8 @@
         document.getElementById('confirm-qr-btn').addEventListener('click', function () {
             toggleScanner('qr-reader-confirm', 'confirm-input', 'confirm-qr-btn');
         });
+
+        showModeSelect();
     });
 
     function initTransaction() {
@@ -161,7 +186,7 @@
 
         document.getElementById('init-transaction-btn').disabled = true;
 
-        document.getElementById('execute').style.display = 'none';
+        document.getElementById('init').style.display = 'none';
         document.getElementById('confirm').style.display = 'block';
 
         const transactionData = {
@@ -185,7 +210,6 @@
 
     function executeTransaction() {
         document.getElementById('confirm').style.display = 'none';
-
         const csv = document.getElementById('scan-input').value.trim();
         if (!csv) {
             alert('Bitte geben Sie die CSV-Daten ein.');
@@ -243,11 +267,7 @@
             return;
         }
 
-        document.getElementById('init-transaction-btn').disabled = false;
-        document.getElementById('execute-transaction-btn').disabled = false;
-
-        document.getElementById('execute').style.display = 'block';
-        document.getElementById('confirm').style.display = 'none';
+        showModeSelect();
 
         // Confirm-Seite IST der Initiator
         const result = computeTransfer(balance, transactionCounter, parsed.otherBalance, parsed.otherTransactionCounter, percentage, true);

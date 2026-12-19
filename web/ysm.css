@@ -29,6 +29,13 @@ button {
 button:hover {
     background-color: #45a049;
 }
+.back-btn {
+    background-color: #64748b;
+    margin-bottom: 10px;
+}
+.back-btn:hover {
+    background-color: #475569;
+}
 input {
     padding: 8px;
     margin: 5px 0;
