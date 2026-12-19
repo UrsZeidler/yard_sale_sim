@@ -20,8 +20,9 @@
             <p>Pro Transaktion zwischen zwei Agenten A und B:
             <strong>Betrag = min(guthabenA, guthabenB) × prozentsatz / 100</strong>.
             In der Originalregel ist die Richtung ein Münzwurf (±); hier wird sie deterministisch über die
-            <strong>Parität der Transaktionszähler</strong> bestimmt (gerade Summe → Initiator erhält den Betrag,
-            ungerade → Initiator zahlt), sodass beide Geräte die Richtung lokal und konsistent berechnen.
+            <strong>Parität der Summe der Transaktionszähler beider beteiligter Agenten</strong> bestimmt
+            (gerade Summe → Initiator erhält den Betrag, ungerade → Initiator zahlt), sodass beide Geräte
+            die Richtung lokal und konsistent berechnen.
             Die Gesamtsumme aller Guthaben bleibt erhalten (gelderhaltend).</p>
         </details>
 
