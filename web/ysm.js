@@ -167,6 +167,8 @@
 
         document.getElementById('export-history-btn').addEventListener('click', exportHistory);
 
+        document.getElementById('download-csv-btn').addEventListener('click', downloadHistoryCsv);
+
         document.getElementById('scan-qr-btn').addEventListener('click', function () {
             toggleScanner('qr-reader', 'scan-input', 'scan-qr-btn');
         });
@@ -295,6 +297,7 @@
         }
 
         const csvContent = buildHistoryCsv(userId, transactionHistory);
+        lastExportCsv = csvContent;
         document.getElementById('csv-export').value = csvContent;
 
         // QR-Code(s): bei langem Verlauf in Chunks aufteilen (QR-Kapazität ca. 2900 Zeichen)
@@ -318,6 +321,23 @@
         const exportSectionContent = document.getElementById('export-section-content');
         exportSectionContent.style.display = 'block';
         exportSectionContent.scrollIntoView({ behavior: 'smooth' });
+
+        document.getElementById('download-csv-btn').style.display = 'inline-block';
+    }
+
+    // Export-CSV als echte Datei herunterladen (Blob + a[download])
+    let lastExportCsv = '';
+    function downloadHistoryCsv() {
+        if (!lastExportCsv) return;
+        const blob = new Blob([lastExportCsv], { type: 'text/csv' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `verlauf-${userId.slice(0, 8)}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
     }
 
     // QR-Scanner per Kamera (erfordert HTTPS oder localhost)
