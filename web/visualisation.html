@@ -6,6 +6,7 @@
     <title>Multi-User Transaction Visualizer</title>
     <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
     <script src="https://d3js.org/d3.v7.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
     <style>
         :root { --primary: #39c; --bg: #fcfcfc; --text: #1e293b; --card-bg: #ffffff; --border-color: #e2e8f0; }
         body { font-family: Linux Biolinum O, Arial, sans-serif; font-weight: 300; background-color: var(--bg); color: var(--text); margin: 0; padding: 20px; height: 100vh; display: flex; flex-direction: column; overflow: hidden; box-sizing: border-box; }
@@ -108,6 +109,11 @@
                 <button class="btn btn-secondary" @click="showPasteInput = !showPasteInput">
                     📋 Paste Multiple CSV Texts
                 </button>
+                <button class="btn btn-secondary" @click="toggleQrScan">
+                    📷 QR-Code scannen (YSMCHUNK)
+                </button>
+                <div id="qr-scan-reader" style="display: none; margin-top: 10px; width: 260px;"></div>
+                <span v-if="qrScanStatus" style="font-size:0.8rem; color:#16a34a;">{{ qrScanStatus }}</span>
             </div>
 
             <div class="paste-section" :class="{ 'active': showPasteInput }">
@@ -261,6 +267,54 @@ createApp({
         const replayDelay = 1500;
         const isPlaying = ref(false);
         const showPasteInput = ref(false);
+        const qrScanStatus = ref('');
+        let qrScanner = null;
+        const qrChunks = new Map();
+        let qrChunkTotal = 0;
+
+        // Kamera-Scan: YSMCHUNK-i/n-Payloads sammeln, bei Vollständigkeit auto-verarbeiten
+        const toggleQrScan = () => {
+            if (qrScanner) {
+                qrScanner.stop().catch(() => {});
+                qrScanner = null;
+                document.getElementById('qr-scan-reader').style.display = 'none';
+                qrScanStatus.value = '';
+                return;
+            }
+            const reader = document.getElementById('qr-scan-reader');
+            reader.style.display = 'block';
+            qrScanner = new Html5Qrcode('qr-scan-reader');
+            qrScanner.start(
+                { facingMode: 'environment' },
+                { fps: 10, qrbox: 250 },
+                (decoded) => {
+                    const m = decoded.match(/^YSMCHUNK (\d+)\/(\d+) /);
+                    if (m) {
+                        const idx = parseInt(m[1]) - 1;
+                        qrChunkTotal = Math.max(qrChunkTotal, parseInt(m[2]));
+                        qrChunks.set(idx, decoded.substring(m[0].length));
+                        qrScanStatus.value = `Chunk ${idx + 1}/${qrChunkTotal} empfangen`;
+                        if (qrChunks.size >= qrChunkTotal && qrChunkTotal > 0) {
+                            let joined = '';
+                            for (let i = 0; i < qrChunkTotal; i++) joined += qrChunks.get(i) || '';
+                            pasteData.value = joined;
+                            qrChunks.clear();
+                            qrChunkTotal = 0;
+                            toggleQrScan();
+                            processPasteData();
+                        }
+                    } else {
+                        // einzelner QR ohne Chunk-Marker = komplettes CSV
+                        pasteData.value = (pasteData.value ? pasteData.value + '\n---END_OF_FILE---\n' : '') + decoded;
+                        qrScanStatus.value = 'CSV übernommen – ggf. weitere QRs scannen, dann Process drücken';
+                    }
+                },
+                () => {}
+            ).catch(err => {
+                qrScanStatus.value = 'Kamera nicht verfügbar: ' + err;
+            });
+        };
+
         const pasteData = ref('');
         const logWidth = ref(420);
         const isResizing = ref(false);
@@ -768,6 +822,8 @@ createApp({
             isPlaying,
             replayDelay,
             showPasteInput,
+            qrScanStatus,
+            toggleQrScan,
             pasteData,
             logWidth,
             currentReplayIndex,
