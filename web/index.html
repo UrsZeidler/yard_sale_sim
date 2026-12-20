@@ -4,21 +4,28 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Yard-Sale Model – Mit Freunden interagieren &amp; experimentieren</title>
-    <link rel="stylesheet" href="main.css">
+    <link rel="stylesheet" href="ysm.css">
     <style>
-        .link-box { width: 100%; }
-        .link-box .link-in-box { flex: 1; background: white; border: 1px solid #e0e0e0; padding: 16px; }
-        .about { background: #f9f9f9; border: 1px solid #e0e0e0; border-radius: 4px; padding: 16px; margin-top: 16px; text-align: left; }
+        .hero { text-align: center; padding: 30px 20px; }
+        .hero h1 { margin-bottom: 5px; }
+        .motto { font-size: 1.2rem; color: #2563eb; font-weight: bold; }
+        .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin-top: 20px; }
+        .card { background: white; border: 1px solid #ddd; border-radius: 8px; padding: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); display: flex; flex-direction: column; }
+        .card h2 { margin-top: 0; }
+        .card a.btn { display: inline-block; background: #4CAF50; color: white; text-decoration: none; padding: 10px 15px; border-radius: 4px; text-align: center; margin-top: auto; }
+        .card a.btn:hover { background: #45a049; }
+        .about { background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 8px; padding: 20px; margin-top: 20px; }
     </style>
 </head>
 <body>
-    <header>
-        <h1>Yard-Sale Model of Asset Exchange</h1>
-        <p><strong>Mit Freunden interagieren und experimentieren.</strong></p>
-    </header>
-    <div id="main">
-        <div class="link-box">
-            <div class="link-in-box">
+    <div class="container">
+        <div class="hero">
+            <h1>Yard-Sale Model of Asset Exchange</h1>
+            <p class="motto">Mit Freunden interagieren und experimentieren.</p>
+        </div>
+
+        <div class="cards">
+            <div class="card">
                 <h2>🤝 Transaktions-App</h2>
                 <p>Die Experimentier-Seite: Zwei (oder mehr) Smartphones führen über QR-Codes echte
                 YSM-Transaktionen durch – Init&nbsp;→ Execute&nbsp;→ Confirm. Betrag:
@@ -26,7 +33,7 @@
                 der Transaktionszähler beider Seiten.</p>
                 <a class="btn" href="ysm.html">App öffnen</a>
             </div>
-            <div class="link-in-box">
+            <div class="card">
                 <h2>📊 Statistik &amp; Visualisierung</h2>
                 <p>Die Auswertung: CSV-Exporte aller Mitspieler laden (Upload oder Paste), Duplikate
                 werden automatisch zusammengeführt. Netzwerk-Graph (Farbe = Guthaben), Kennzahlen
@@ -42,10 +49,13 @@
             Vermögens übertragen – die Richtung ist ein fairer Zufallsentscheid (β = ±1). Erstaunliches
             Ergebnis der Simulationen: Dieses einfache, gelderhaltende System endet <strong>immer</strong> in
             einer Oligarchie mit Gini-Koeffizient 1 – selbst wenn alle mit gleichem Vermögen starten.</p>
+            <p>Die „banale Oligarchie-Tendenz": Aus einer zufälligen Fluktuation am Anfang vertieft sich die
+            Ungleichheit mit der Zeit, weil Vermögen tendenziell zum größeren Vermögen fließt. Nicht Egoismus
+            oder Marktversagen, sondern eine emergente Eigenschaft der Arithmetik des Systems.</p>
             <p>Referenz: Boghosian, Johnson &amp; Marcq, <em>An H Theorem for Boltzmann's Equation for the
             Yard-Sale Model of Asset Exchange</em>, J Stat Phys 161, 1339–1350 (2015),
             <a href="https://doi.org/10.1007/s10955-015-1316-8">doi:10.1007/s10955-015-1316-8</a>.
-            Umsetzung: <a href="https://github.com/UrsZeidler/yard_sale_sim">github.com/UrsZeidler/yard_sale_sim</a></p>
+            Umsetzung hier: <a href="https://github.com/UrsZeidler/yard_sale_sim">github.com/UrsZeidler/yard_sale_sim</a></p>
         </div>
     </div>
 </body>

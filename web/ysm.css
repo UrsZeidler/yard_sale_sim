@@ -1,18 +1,33 @@
-/* Basis (body, #main, .btn) kommt aus main.css */
+body {
+    font-family: Arial, sans-serif;
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 20px;
+    background-color: #f5f5f5;
+}
+.container {
+    background-color: white;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
 .section {
     margin-bottom: 20px;
     padding: 15px;
     border: 1px solid #ddd;
     border-radius: 5px;
 }
-.btn {
+button {
+    background-color: #4CAF50;
+    color: white;
+    padding: 10px 15px;
     border: none;
+    border-radius: 4px;
     cursor: pointer;
     margin-right: 10px;
-    display: inline-block;
 }
-.btn:hover {
-    background: #28b;
+button:hover {
+    background-color: #45a049;
 }
 .back-btn {
     background-color: #64748b;
