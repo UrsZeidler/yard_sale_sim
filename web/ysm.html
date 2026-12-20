@@ -4,10 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Transaktions-App</title>
+    <link rel="stylesheet" href="main.css">
     <link rel="stylesheet" href="ysm.css">
 </head>
 <body>
-    <div class="container">
+    <div id="main">
         <h1>Transaktions-App</h1>
 
         <details class="section info-section">
@@ -35,15 +36,15 @@
 
         <div id="mode-select" class="section">
             <h2>Was möchten Sie tun?</h2>
-            <button id="mode-begin-btn" type="button">➕ Transaktion beginnen</button>
-            <button id="mode-execute-btn" type="button">▶ Transaktion ausführen (QR eines anderen scannen)</button>
+            <button id="mode-begin-btn" type="button" class="btn">➕ Transaktion beginnen</button>
+            <button id="mode-execute-btn" type="button" class="btn">▶ Transaktion ausführen (QR eines anderen scannen)</button>
         </div>
 
         <div id="init" class="section" style="display: none;">
             <h2>Transaktion initialisieren</h2>
-            <button id="back-to-mode-btn-1" type="button" class="back-btn">⬅ Zurück zur Auswahl</button>
+            <button id="back-to-mode-btn-1" type="button" class="btn back-btn">⬅ Zurück zur Auswahl</button>
             <p>Prozentsatz (fest im Code definiert, für alle gleich): <strong>10 %</strong></p>
-            <button id="init-transaction-btn">Transaktion initialisieren</button>
+            <button id="init-transaction-btn" class="btn">Transaktion initialisieren</button>
             <div id="init-qrcode" style="display: none;">
                 <h3>QR-Code für Transaktion:</h3>
                 <div id="qrcode-init"></div>
@@ -54,12 +55,12 @@
 
         <div id="execute" class="section" style="display: none;">
             <h2>Transaktion ausführen</h2>
-            <button id="back-to-mode-btn-2" type="button" class="back-btn">⬅ Zurück zur Auswahl</button>
+            <button id="back-to-mode-btn-2" type="button" class="btn back-btn">⬅ Zurück zur Auswahl</button>
             <p>Scannen Sie den QR-Code des anderen Benutzers:</p>
             <input type="text" id="scan-input" placeholder="CSV-Daten hier einfügen">
-            <button id="scan-qr-btn" type="button">Per Kamera scannen</button>
+            <button id="scan-qr-btn" type="button" class="btn">Per Kamera scannen</button>
             <div id="qr-reader" style="display: none; margin-top: 10px;"></div>
-            <button id="execute-transaction-btn">Transaktion ausführen</button>
+            <button id="execute-transaction-btn" class="btn">Transaktion ausführen</button>
             <div id="execute-qrcode" style="display: none;">
                 <h3>QR-Code zur Bestätigung:</h3>
                 <div id="qrcode-execute"></div>
@@ -70,12 +71,12 @@
 
         <div id="confirm" class="section" style="display: none;">
             <h2>Transaktion bestätigen</h2>
-            <button id="back-to-mode-btn-3" type="button" class="back-btn">⬅ Zurück zur Auswahl</button>
+            <button id="back-to-mode-btn-3" type="button" class="btn back-btn">⬅ Zurück zur Auswahl</button>
             <p>Scannen Sie den Bestätigungs-QR-Code des anderen Benutzers:</p>
             <input type="text" id="confirm-input" placeholder="CSV-Daten hier einfügen">
-            <button id="confirm-qr-btn" type="button">Per Kamera scannen</button>
+            <button id="confirm-qr-btn" type="button" class="btn">Per Kamera scannen</button>
             <div id="qr-reader-confirm" style="display: none; margin-top: 10px;"></div>
-            <button id="confirm-transaction-btn">Transaktion bestätigen</button>
+            <button id="confirm-transaction-btn" class="btn">Transaktion bestätigen</button>
         </div>
 
         <div class="section">
@@ -86,7 +87,7 @@
         <div class="section export-section">
             <h2>Simulation beenden & Daten exportieren</h2>
             <p>Hier können Sie die gesamte Transaktionshistorie als CSV exportieren und per QR-Code scannen:</p>
-            <button id="export-history-btn">Verlauf exportieren</button>
+            <button id="export-history-btn" class="btn">Verlauf exportieren</button>
             <div id="export-section-content" style="display: none; margin-top: 20px;">
                 <h3>QR-Code mit Transaktionshistorie:</h3>
                 <div id="qrcode-export"></div>
