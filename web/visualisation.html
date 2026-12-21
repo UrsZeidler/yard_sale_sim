@@ -35,6 +35,13 @@
         }
         .stat-card { text-align: center; } .stat-value { font-size: 2rem; font-weight: bold; color: var(--primary); } .stat-label { font-size: 0.9rem; color: #64748b; }
 
+        .lorenz-wrapper {
+            background: var(--card-bg); border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 20px; padding: 10px 20px;
+        }
+        .lorenz-wrapper h3 { margin: 5px 0; font-size: 0.95rem; }
+        #lorenz-chart { width: 100%; height: 220px; }
+
         .graph-wrapper {
             background: var(--card-bg); border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);
             flex: 1; display: flex; flex-direction: column; position: relative; overflow: hidden; min-width: 300px; min-height: 0;
@@ -178,6 +185,13 @@
              <div class="stat-value" :style="{color: systemBalanceTotal >= 0 ? '#059669' : '#dc2626'}">{{ systemBalanceTotal.toLocaleString() }}</div>
             <div class="stat-label">System Net Balance</div>
         </div>
+    </div>
+
+    <!-- Lorenzkurve & Gini -->
+    <div class="lorenz-wrapper" v-if="transactions.length > 0">
+        <h3>Lorenzkurve &amp; Gini-Koeffizient: <span style="color:var(--primary); font-weight:bold;">{{ giniCoefficient.toFixed(3) }}</span>
+            <span style="font-weight:normal; color:#64748b; font-size:0.8rem;">(0 = Gleichverteilung, 1 = totale Konzentration)</span></h3>
+        <div id="lorenz-chart"></div>
     </div>
 
     <!-- Visuals -->
@@ -333,7 +347,7 @@ createApp({
                 const rect = workspace.getBoundingClientRect();
                 const x = ev.clientX - rect.left;
                 logWidth.value = Math.max(260, Math.min(rect.width - x, rect.width - 320));
-                nextTick(() => drawGraph(transactions.value));
+                nextTick(() => { drawGraph(transactions.value); drawLorenz(transactions.value); });
             };
             const onUp = () => {
                 isResizing.value = false;
@@ -377,6 +391,76 @@ createApp({
             // Using parseFloat to handle large numbers and avoid floating point errors roughly
             return vals.reduce((a, b) => a + b, 0); 
         });
+
+        // Gini-Koeffizient aus den finalen Guthaben: 1 - 2 * Fläche unter der Lorenzkurve
+        function computeGini(values) {
+            if (!values || values.length === 0) return 0;
+            const sorted = [...values].sort((a, b) => a - b);
+            const n = sorted.length;
+            const total = sorted.reduce((a, b) => a + b, 0);
+            if (total <= 0) return 0;
+            let cum = 0, trapSum = 0;
+            sorted.forEach(v => {
+                trapSum += (2 * cum + v) / 2 / total; // Trapezhöhe in Vermögensanteilen
+                cum += v;
+            });
+            return 1 - 2 * (trapSum / n); // x-Schrittweite = 1/n
+        }
+
+        const giniCoefficient = computed(() => computeGini(Object.values(userFinalBalances.value)));
+
+        // Zeichnet die Lorenzkurve für einen Transaktionsstand (History-Slice)
+        const drawLorenz = (history) => {
+            const container = document.getElementById('lorenz-chart');
+            if (!container) return;
+            const balances = {};
+            [...history].sort((a, b) => a.timestamp - b.timestamp).forEach(tx => {
+                balances[tx.userId] = tx.ownBalance;
+                balances[tx.otherUserId] = tx.otherBalance;
+            });
+            const values = Object.values(balances).sort((a, b) => a - b);
+            container.innerHTML = '';
+            if (values.length === 0) return;
+
+            const rect = container.getBoundingClientRect();
+            const w = rect.width || 600, h = rect.height || 220;
+            const m = { t: 10, r: 15, b: 28, l: 45 };
+            const svg = d3.select(container).append('svg')
+                .attr('width', '100%').attr('height', '100%')
+                .attr('viewBox', [0, 0, w, h]);
+            const x = d3.scaleLinear().domain([0, 1]).range([m.l, w - m.r]);
+            const y = d3.scaleLinear().domain([0, 1]).range([h - m.b, m.t]);
+
+            // Gleichverteilungs-Diagonale
+            svg.append('line')
+                .attr('x1', x(0)).attr('y1', y(0))
+                .attr('x2', x(1)).attr('y2', y(1))
+                .attr('stroke', '#cbd5e1').attr('stroke-dasharray', '4 3');
+
+            // Lorenzkurve
+            const n = values.length;
+            const total = values.reduce((a, b) => a + b, 0) || 1;
+            let cum = 0;
+            const pts = [[0, 0]];
+            values.forEach(v => { cum += v; pts.push([pts.length / n, cum / total]); });
+
+            const line = d3.line().x(d => x(d[0])).y(d => y(d[1]));
+            const area = d3.area().x(d => x(d[0])).y0(y(0)).y1(d => y(d[1]));
+
+            svg.append('path').datum(pts).attr('d', area)
+                .attr('fill', 'rgba(51, 153, 204, 0.25)');
+            svg.append('path').datum(pts).attr('d', line)
+                .attr('fill', 'none').attr('stroke', '#39c').attr('stroke-width', 2.5);
+
+            // Achsenbeschriftung
+            svg.append('text').attr('x', w / 2).attr('y', h - 6)
+                .attr('text-anchor', 'middle').attr('font-size', '10px').attr('fill', '#64748b')
+                .text('kumulativer Bevölkerungsanteil');
+            svg.append('text').attr('transform', 'rotate(-90)')
+                .attr('x', -h / 2).attr('y', 12)
+                .attr('text-anchor', 'middle').attr('font-size', '10px').attr('fill', '#64748b')
+                .text('kumulativer Vermögensanteil');
+        };
 
         const sortedTransactions = computed(() => {
             return [...transactions.value].sort((a,b) => a.timestamp - b.timestamp);
@@ -533,7 +617,7 @@ createApp({
                         // 3. Sort by Time
                         transactions.value = deduped.sort((a,b) => a.timestamp - b.timestamp);
 
-                        nextTick(() => drawGraph(transactions.value));
+                        nextTick(() => { drawGraph(transactions.value); drawLorenz(transactions.value); });
                     }
                 };
                 reader.readAsText(file);
@@ -568,7 +652,7 @@ createApp({
                 
                 pasteData.value = '';
                 showPasteInput.value = false;
-                nextTick(() => drawGraph(transactions.value));
+                nextTick(() => { drawGraph(transactions.value); drawLorenz(transactions.value); });
             }
         };
 
@@ -806,6 +890,7 @@ createApp({
 
         const updateGraphWithState = (history) => {
             drawGraph(history);
+            drawLorenz(history);
         };
 
         onMounted(() => {
@@ -820,6 +905,7 @@ createApp({
             uniqueUsers,
             totalVolume,
             systemBalanceTotal,
+            giniCoefficient,
             isReplaying,
             replayIndex,
             isPlaying,
