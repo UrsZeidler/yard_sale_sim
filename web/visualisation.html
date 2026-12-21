@@ -452,6 +452,57 @@ createApp({
             svg.append('path').datum(pts).attr('d', line)
                 .attr('fill', 'none').attr('stroke', '#39c').attr('stroke-width', 2.5);
 
+            // Hover: nächster Punkt auf der Kurve hervorheben + Tooltip mit Werten
+            const tooltip = d3.select(container).append('div')
+                .style('position', 'absolute')
+                .style('pointer-events', 'none')
+                .style('background', 'rgba(30,41,59,0.92)')
+                .style('color', '#fff')
+                .style('font-size', '12px')
+                .style('padding', '6px 9px')
+                .style('border-radius', '4px')
+                .style('display', 'none')
+                .style('z-index', '10');
+            container.style.position = 'relative';
+
+            const focus = svg.append('g').style('display', 'none');
+            focus.append('line').attr('stroke', '#39c').attr('stroke-dasharray', '3 3')
+                .attr('y1', y(0)).attr('y2', y(1));
+            const focusCircle = focus.append('circle')
+                .attr('r', 5).attr('fill', '#39c').attr('stroke', '#fff').attr('stroke-width', 2);
+
+            svg.append('rect')
+                .attr('x', m.l).attr('y', m.t)
+                .attr('width', w - m.l - m.r).attr('height', h - m.t - m.b)
+                .attr('fill', 'transparent')
+                .on('mousemove', (event) => {
+                    const [mx] = d3.pointer(event, svg.node());
+                    const xVal = x.invert(mx);
+                    // nächsten Punkt auf der Lorenzkurve finden
+                    let best = pts[0], bestDist = Math.abs(pts[0][0] - xVal);
+                    pts.forEach(p => {
+                        const d = Math.abs(p[0] - xVal);
+                        if (d < bestDist) { bestDist = d; best = p; }
+                    });
+                    focus.style('display', null);
+                    focus.select('line').attr('x1', x(best[0])).attr('x2', x(best[0]));
+                    focusCircle.attr('cx', x(best[0])).attr('cy', y(best[1]));
+                    const agents = Math.round(best[0] * n);
+                    const wealth = Math.round(best[1] * total);
+                    tooltip
+                        .style('display', 'block')
+                        .html(`<strong>${agents}</strong> / ${n} Agenten (${(best[0] * 100).toFixed(0)} %)<br>` +
+                              `halten <strong>${(best[1] * 100).toFixed(1)} %</strong> des Vermögens (${wealth.toLocaleString()})`);
+                    const cRect = container.getBoundingClientRect();
+                    tooltip
+                        .style('left', Math.min(event.clientX - cRect.left + 12, cRect.width - 190) + 'px')
+                        .style('top', Math.max(event.clientY - cRect.top - 10, 0) + 'px');
+                })
+                .on('mouseleave', () => {
+                    focus.style('display', 'none');
+                    tooltip.style('display', 'none');
+                });
+
             // Achsenbeschriftung
             svg.append('text').attr('x', w / 2).attr('y', h - 6)
                 .attr('text-anchor', 'middle').attr('font-size', '10px').attr('fill', '#64748b')
