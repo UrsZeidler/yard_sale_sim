@@ -216,7 +216,15 @@
                 'https://derkueken.blossom.band/5c11b5a408e677992b490fb6054b580adfdc2b264c77658b790aced17296b934.mp4'
             ];
             const v = document.getElementById('landing-video');
-            v.src = videos[Math.floor(Math.random() * videos.length)];
+            let idx = Math.floor(Math.random() * videos.length);
+            // Fallback: wenn ein Video nicht lädt (z. B. Server-/Range-Problem), nächstes versuchen
+            v.addEventListener('error', () => {
+                idx = (idx + 1) % videos.length;
+                v.src = videos[idx];
+                v.load();
+            });
+            v.src = videos[idx];
+            v.load();
         })();
     </script>
 </body>
