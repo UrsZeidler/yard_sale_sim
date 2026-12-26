@@ -86,6 +86,18 @@
             max-height: 320px;
             display: block;
         }
+        .literature {
+            background: #f9f9f9;
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+            padding: 16px;
+            margin-top: 16px;
+            text-align: left;
+            font-size: 0.9rem;
+        }
+        .literature ol { padding-left: 20px; }
+        .literature li { margin-bottom: 8px; }
+        .literature .ctx { font-style: italic; color: #555; }
     </style>
 </head>
 <body>
@@ -129,6 +141,70 @@
             Umsetzung: <a href="https://github.com/UrsZeidler/yard_sale_sim">github.com/UrsZeidler/yard_sale_sim</a></p>
             <p>📖 Ausführlich behandelt wird das YSM im Buch <strong>„der KUEKeN – radikal trivial"</strong>
             von Urs Zeidler (<a href="https://doi.org/10.5281/zenodo.20845143">ISBN 978-3-99501-009-4 · doi:10.5281/zenodo.20845143</a>, #derKUEKeN).</p>
+        </div>
+
+        <div class="literature">
+            <h2>📚 Literatur zum Yard-Sale-Modell</h2>
+            <h3>Kernarbeiten (Boghosian, Tufts University, u.&nbsp;a.)</h3>
+            <ol>
+                <li>Boghosian, Johnson &amp; Marcq: <strong>An H theorem for Boltzmann's equation for the Yard-Sale Model of asset exchange</strong> (2014), J. Stat. Phys. —
+                    <a href="https://arxiv.org/pdf/1412.7227">arXiv:1412.7227</a>,
+                    <a href="https://link.springer.com/article/10.1007/s10955-015-1316-8">doi:10.1007/s10955-015-1316-8</a><br>
+                    <span class="ctx">Gini-Koeffizient als H-Funktional (Lyapunov-Funktion); ohne Umverteilung konvergiert das System zwingend zur Oligarchie.</span></li>
+                <li><strong>Oligarchy as a Phase Transition: The effect of wealth-attained advantage in a Fokker-Planck description of asset exchange</strong> —
+                    <a href="https://ar5iv.labs.arxiv.org/html/1511.00770">arXiv:1511.00770</a><br>
+                    <span class="ctx">„Wealth-attained advantage" (WAA) verursacht Vermögenskondensation über einen Phasenübergang 2. Ordnung.</span></li>
+                <li>Boghosian, Devitt-Lee &amp; Wang: <strong>The Growth of Oligarchy in a Yard-Sale Model of Asset Exchange: A Logistic Equation for Wealth Condensation</strong> (2016) —
+                    <a href="https://ar5iv.labs.arxiv.org/html/1608.05851">arXiv:1608.05851</a><br>
+                    <span class="ctx">Erste analytische (logistische) Beschreibung der Oligarchen-Dynamik unter WAA.</span></li>
+                <li>Cohen &amp; Boghosian: <strong>Bounding the approach to oligarchy in a variant of the yard-sale model</strong> (2023/24) —
+                    <a href="https://arxiv.org/pdf/2310.16098v2">arXiv:2310.16098</a><br>
+                    <span class="ctx">Schranken für die Annäherung an die Oligarchie (Gini-Monotonie, Grönwall-Ungleichung).</span></li>
+                <li>Boghosian: <strong>An economically realistic asset exchange model</strong>, Phil. Trans. R. Soc. A 380 (2022) —
+                    <a href="https://royalsocietypublishing.org/rsta/article/380/2224/20210167/112123">royalsocietypublishing.org</a><br>
+                    <span class="ctx">Übersichtsarbeit: verbindet erweitertes YSM und affines Vermögensmodell mit mikroökonomischer Theorie.</span></li>
+            </ol>
+            <h3>Historischer Kontext</h3>
+            <ul>
+                <li>Asset Exchange Models (AEMs) eingeführt von John Angle (1986).</li>
+                <li>Ispolatov, Krapivsky &amp; Redner (1998): erste Boltzmann-Gleichung für ein AEM.</li>
+                <li>Chakraborti (2002): ökonomisch realistischeres Modell; Brian Hayes nannte es „Yard-Sale Model" („Follow the Money", American Scientist, 2002).</li>
+                <li>Verwandt: Ole Peters / Ergodicity Economics (multiplikative Zufallsprozesse → zwingende Konzentration).</li>
+            </ul>
+            <h3>Neuere Arbeiten 2024–2026</h3>
+            <ol start="6">
+                <li>Cohen, Johnson &amp; Boghosian: <strong>A Dynamical Equation for the Lorenz Curve</strong>, Phys. Rev. E 112, 054108 (2025) —
+                    <a href="https://arxiv.org/abs/2411.00700">arXiv:2411.00700</a>,
+                    <a href="https://doi.org/10.1103/dpnv-2xd7">doi:10.1103/dpnv-2xd7</a><br>
+                    <span class="ctx">Fokker-Planck-Gleichungen (u.&nbsp;a. YSM) als „Lorenz-Dynamiken" – neues analytisches Werkzeug.</span></li>
+                <li>Greenberg &amp; Gao: <strong>Twenty-five years of random asset exchange modeling</strong>, Eur. Phys. J. B 97, 69 (2024) —
+                    <a href="https://arxiv.org/abs/2309.12418">arXiv:2309.12418</a>,
+                    <a href="https://doi.org/10.1140/epjb/s10051-024-00695-3">doi:10.1140/epjb/s10051-024-00695-3</a><br>
+                    <span class="ctx">Review der 25-jährigen RAE-Literatur mit Taxonomie der Modellvarianten.</span></li>
+                <li>Vazquez Von Bibow &amp; Perotti: <strong>Extended Yard Sale model of wealth distribution on Erdős-Rényi random networks</strong>, Phys. Rev. E 112, 034308 (2025) —
+                    <a href="https://arxiv.org/abs/2505.04032">arXiv:2505.04032</a>,
+                    <a href="https://doi.org/10.1103/8rbw-kr8n">doi:10.1103/8rbw-kr8n</a><br>
+                    <span class="ctx">Phasenübergang bleibt auf Netzwerken bestehen, aber als lokale Vermögenskonzentration.</span></li>
+                <li>Giordano, Cortes, Goncalves &amp; Laguna: <strong>Limiting risk to reduce inequality: insights from the Yard-Sale model</strong>, Physica A (2025) —
+                    <a href="https://arxiv.org/abs/2508.06650">arXiv:2508.06650</a><br>
+                    <span class="ctx">Individuelles Risikolimit pro Transaktion → deutlich gerechtere Verteilungen ohne Umverteilung.</span></li>
+                <li>Tobochnik, Gould &amp; Klein: <strong>Statistical physics of an asset exchange model with investment and guaranteed income (GEDI)</strong>, Phys. Rev. E 113, 034309 (2026) —
+                    <a href="https://arxiv.org/abs/2508.05810">arXiv:2508.05810</a>,
+                    <a href="https://doi.org/10.1103/2mh9-nn23">doi:10.1103/2mh9-nn23</a><br>
+                    <span class="ctx">Effektiv ergodisches System mit realistischen Gini-Werten (Vermögen ~0,84, Einkommen ~0,45).</span></li>
+                <li>Villafane, Giordano &amp; Laguna: <strong>Wealth inequality in agent-based economies: The dominant role of social protection over growth</strong>, Physica A (2025/26) —
+                    <a href="https://www.sciencedirect.com/science/article/abs/pii/S0378437125007058">ScienceDirect</a><br>
+                    <span class="ctx">Sozialschutz dominiert die Ungleichheitsreduktion gegenüber Wachstum.</span></li>
+                <li>Giordano, Goncalves, Iglesias &amp; Laguna: <strong>Phase transitions in economic inequality: Taxation and extremal replacement dynamics</strong>, Phys. Rev. E 114, 054310 (2026) —
+                    <a href="https://arxiv.org/abs/2604.28168">arXiv:2604.28168</a>,
+                    <a href="https://doi.org/10.1103/jrnm-3f84">doi:10.1103/jrnm-3f84</a><br>
+                    <span class="ctx">Regressive Besteuerung → diskontinuierlicher Phasenübergang mit Hysterese; progressive unterdrückt Kondensation.</span></li>
+                <li>Galicka, Klein, Tobochnik &amp; Gould: <strong>Wealth condensation and poverty dynamics in an agent-based asset exchange model with economic growth</strong>, arXiv:2612.33785 (2026, Preprint) —
+                    <a href="https://arxiv.org/abs/2612.33785">arXiv:2612.33785</a><br>
+                    <span class="ctx">Unterscheidet relative vs. absolute Vermögenskonzentration in wachsenden Systemen.</span></li>
+            </ol>
+            <p class="ctx">Ergänzender Kontext: Themenheft Ergodicity Economics, Phil. Trans. R. Soc. A 384 (2026) —
+                <a href="https://royalsocietypublishing.org/rsta/article/384/2334/20250167/484244">Vanhoyweghen, Verbeken &amp; Ginis: „Ergodicity economics beyond asymptotics"</a></p>
         </div>
     </div>
     <script>
