@@ -73,6 +73,19 @@
             margin-top: 16px;
             text-align: left;
         }
+        .video-box {
+            /* 16:9 bei max. 320px Höhe => Breite ~569px, zentriert */
+            width: min(100%, 570px);
+            margin: 16px auto;
+            border-radius: 4px;
+            overflow: hidden;
+            background: #000;
+        }
+        .video-box video {
+            width: 100%;
+            max-height: 320px;
+            display: block;
+        }
     </style>
 </head>
 <body>
@@ -99,6 +112,10 @@
             </div>
         </div>
 
+        <div class="video-box">
+            <video id="landing-video" autoplay muted loop playsinline controls></video>
+        </div>
+
         <div class="about">
             <h2>Was ist das Yard-Sale Model?</h2>
             <p>Das YSM reduziert wirtschaftliche Interaktionen auf das Wesentliche: In jeder Transaktion
@@ -114,5 +131,17 @@
             von Urs Zeidler (<a href="https://doi.org/10.5281/zenodo.20845143">ISBN 978-3-99501-009-4 · doi:10.5281/zenodo.20845143</a>, #derKUEKeN).</p>
         </div>
     </div>
+    <script>
+        // Bei jedem Laden zufällig eines der drei Videos anzeigen
+        (function () {
+            const videos = [
+                'https://derkueken.blossom.band/fa8423816c12ce64d85446d9f00d231e6f19049620d4f7b2c8cb3eb8ae6801e5.mp4',
+                'https://derkueken.blossom.band/818006ffe29c7c13f619f974b579cbf2b3f9c552c76e4bf76f94115b54d84977.mp4',
+                'https://derkueken.blossom.band/5c11b5a408e677992b490fb6054b580adfdc2b264c77658b790aced17296b934.mp4'
+            ];
+            const v = document.getElementById('landing-video');
+            v.src = videos[Math.floor(Math.random() * videos.length)];
+        })();
+    </script>
 </body>
 </html>
