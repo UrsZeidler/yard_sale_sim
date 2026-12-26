@@ -74,7 +74,9 @@
             text-align: left;
         }
         .video-box {
-            margin: 16px 6px;
+            /* 16:9 bei max. 320px Höhe => Breite ~569px, zentriert */
+            width: min(100%, 570px);
+            margin: 16px auto;
             border-radius: 4px;
             overflow: hidden;
             background: #000;
